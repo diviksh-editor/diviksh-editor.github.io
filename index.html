@@ -33,8 +33,10 @@ section.work{padding:80px 6vw;border-bottom:1px solid var(--line)}
 .th{position:relative;border-radius:18px;border:1px solid #ddd8cb;overflow:hidden;background:linear-gradient(145deg,#14284b,#4a6fa5)}
 .p .th{aspect-ratio:9/16}.l .th{aspect-ratio:16/9}
 .th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;text-shadow:0 2px 10px #000a;transition:.2s}
-.card:hover .play{transform:scale(1.2)}
+.play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.play i{display:block;width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 6px 18px #0006;position:relative;transition:transform .25s cubic-bezier(.22,.61,.36,1)}
+.play i::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-36%,-50%);border-left:15px solid #14284b;border-top:9px solid transparent;border-bottom:9px solid transparent}
+.card:hover .play i{transform:scale(1.1)}
 .card h4{font-size:22px;font-weight:600;margin-top:12px;line-height:1.2}
 .card p{color:#7a7468;font-size:13px;margin-top:3px}
 .contact{text-align:center;padding:90px 6vw 50px}
@@ -95,7 +97,7 @@ const LANDSCAPE=[
 const grads=["#14284b,#4a6fa5","#0b1d3a,#2f5d9e","#1c2f52,#7f9cc7","#223a63,#5b7fb5","#0f2240,#3d6aa8","#2a4570,#8aa6cf"];
 function render(list,el,cls){
  el.innerHTML=list.map((v,i)=>`<button class="card ${cls}" style="transition-delay:${(i%5)*70}ms" data-src="${v.src||""}" data-p="${v.p||""}">
-  <div class="th" style="background:linear-gradient(145deg,${grads[i%6]})">${v.src?`<img src="${v.p||v.src}.jpg" alt="${v.t}" loading="lazy">`:""}<div class="play">▶</div></div>
+  <div class="th" style="background:linear-gradient(145deg,${grads[i%6]})">${v.src?`<img src="${v.p||v.src}.jpg" alt="${v.t}" loading="lazy">`:""}<div class="play"><i></i></div></div>
   <h4>${v.t}</h4><p>${v.c}</p></button>`).join("");
 }
 render(PORTRAIT,gp,"p");render(LANDSCAPE,gl,"l");
