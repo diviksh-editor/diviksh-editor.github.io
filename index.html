@@ -80,22 +80,22 @@ footer{text-align:center;color:#999;font-size:12px;padding:20px 0 30px;letter-sp
 const CONTACT={whatsapp:"917583083647",email:"divikshmehendiratta08@gmail.com",instagram:""}; // e.g. whatsapp:"919999999999", email:"a@b.com", instagram:"handle"
 // src = file inside  ; leave src:"" for a placeholder card
 const PORTRAIT=[
- {t:"Gravity",c:"Physics",src:"54-gravity"},
- {t:"Heart in one minute",c:"Biology",src:"56-heart-short"},
- {t:"Why does the Moon change shape?",c:"Space",src:"57-moon-phases"},
- {t:"Lok Sabha vs Rajya Sabha",c:"Civics",src:"58-loksabha-rajyasabha"},
- {t:"SDM vs Tehsildar",c:"Civics",src:"59-sdm-tehsildar"}];
+ {t:"Gravity",c:"Physics",src:"54-gravity",p:"45-gravity"},
+ {t:"Heart in one minute",c:"Biology",src:"56-heart-short",p:"46-heart-short"},
+ {t:"Why does the Moon change shape?",c:"Space",src:"57-moon-phases",p:"50-moon-phases"},
+ {t:"Lok Sabha vs Rajya Sabha",c:"Civics",src:"58-loksabha-rajyasabha",p:"49-loksabha-rajyasabha"},
+ {t:"SDM vs Tehsildar",c:"Civics",src:"59-sdm-tehsildar",p:"53-sdm-tehsildar"}];
 const LANDSCAPE=[
- {t:"Newton's Three Laws",c:"Physics",src:"63-newtons-three-laws"},
- {t:"Aasman neela kyun dikhta hai?",c:"Science",src:"55-aasman-neela"},
- {t:"How the internet runs under the sea",c:"Tech",src:"62-internet-cables"},
- {t:"Heart",c:"Biology",src:"60-heart"},
- {t:"Planets, to scale",c:"Space",src:"61-planets-scale"}];
+ {t:"Newton's Three Laws",c:"Physics",src:"63-newtons-three-laws",p:"51-newtons-three-laws"},
+ {t:"Aasman neela kyun dikhta hai?",c:"Science",src:"55-aasman-neela",p:"44-aasman-neela"},
+ {t:"How the internet runs under the sea",c:"Tech",src:"62-internet-cables",p:"48-internet-cables"},
+ {t:"Heart",c:"Biology",src:"60-heart",p:"47-heart"},
+ {t:"Planets, to scale",c:"Space",src:"61-planets-scale",p:"52-planets-scale"}];
 /* ===================== */
 const grads=["#14284b,#4a6fa5","#0b1d3a,#2f5d9e","#1c2f52,#7f9cc7","#223a63,#5b7fb5","#0f2240,#3d6aa8","#2a4570,#8aa6cf"];
 function render(list,el,cls){
- el.innerHTML=list.map((v,i)=>`<button class="card ${cls}" style="transition-delay:${(i%5)*70}ms" data-src="${v.src||""}">
-  <div class="th" style="background:linear-gradient(145deg,${grads[i%6]})">${v.src?`<img src="${v.src}.jpg" alt="${v.t}" loading="lazy">`:""}<div class="play">▶</div></div>
+ el.innerHTML=list.map((v,i)=>`<button class="card ${cls}" style="transition-delay:${(i%5)*70}ms" data-src="${v.src||""}" data-p="${v.p||""}">
+  <div class="th" style="background:linear-gradient(145deg,${grads[i%6]})">${v.src?`<img src="${v.p||v.src}.jpg" alt="${v.t}" loading="lazy">`:""}<div class="play">▶</div></div>
   <h4>${v.t}</h4><p>${v.c}</p></button>`).join("");
 }
 render(PORTRAIT,gp,"p");render(LANDSCAPE,gl,"l");
@@ -106,7 +106,7 @@ if("IntersectionObserver" in window){
 const m=document.getElementById("modal"),mv=m.querySelector("video");
 document.addEventListener("click",e=>{
  const c=e.target.closest(".card");
- if(c&&c.dataset.src){mv.src=""+c.dataset.src+".mp4";mv.poster=""+c.dataset.src+".jpg";m.classList.add("on");mv.play();}
+ if(c&&c.dataset.src){mv.src=""+c.dataset.src+".mp4";mv.poster=""+(c.dataset.p||c.dataset.src)+".jpg";m.classList.add("on");mv.play();}
  else if(e.target===m||e.target.tagName==="BUTTON"&&m.contains(e.target)){m.classList.remove("on");mv.pause();mv.removeAttribute("src");}
 });
 const L=[];
