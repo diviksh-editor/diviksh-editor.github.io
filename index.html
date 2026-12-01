@@ -4,7 +4,7 @@
 <title>Diviksh Mendiratta | Video Editor</title>
 <meta name="description" content="Video editor for explainers, Shorts and long-form videos in Hindi and English.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--navy:#14284b;--bg:#fbfaf7;--ink:#1a1a1a;--mute:#6b665b;--line:#e6e2d8}
 *{box-sizing:border-box;margin:0}
@@ -114,21 +114,27 @@ nav div a:hover::after{transform:scaleX(1)}
 
 /* splash */
 #splash{display:none}
-.sp #splash{display:flex;position:fixed;inset:0;z-index:200;background:var(--navy);color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:22px;border-bottom-left-radius:50% 90px;border-bottom-right-radius:50% 90px;animation:splift .75s cubic-bezier(.7,0,.2,1) 2s forwards;cursor:pointer}
+.sp #splash{display:flex;position:fixed;inset:0;z-index:200;background:var(--navy);color:#fff;align-items:center;justify-content:space-between;gap:4vw;padding:0 8vw;border-bottom-left-radius:50% 90px;border-bottom-right-radius:50% 90px;animation:splift .75s cubic-bezier(.7,0,.2,1) 2.5s forwards;cursor:pointer;overflow:hidden}
 .sp #splash.out{animation:splift .6s cubic-bezier(.7,0,.2,1) forwards}
 @keyframes splift{to{transform:translateY(-104%);visibility:hidden}}
-#splash .face{width:132px;height:132px;border-radius:50%;background:#fff;color:var(--navy);display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:60px;font-weight:600;position:relative;overflow:hidden;box-shadow:0 0 0 6px rgba(255,255,255,.14),0 14px 40px rgba(0,0,0,.35);animation:spface .8s cubic-bezier(.22,.61,.36,1) .15s both}
-#splash .face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#splash .nm{font-family:'Playfair Display',serif;font-size:clamp(24px,6.2vw,40px);letter-spacing:.14em;font-weight:600;text-align:center;animation:rise .8s cubic-bezier(.22,.61,.36,1) .6s both}
-#splash .rl{font-size:12px;letter-spacing:.3em;color:#9db8e8;text-transform:uppercase;animation:rise .8s cubic-bezier(.22,.61,.36,1) .95s both}
-#splash .bar{width:64px;height:2px;background:rgba(255,255,255,.2);border-radius:2px;overflow:hidden}
-#splash .bar::after{content:"";display:block;height:100%;background:#fff;transform:scaleX(0);transform-origin:left;animation:spbar 1.9s linear .1s forwards}
-@keyframes spface{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
-@keyframes spbar{to{transform:scaleX(1)}}
-.sp nav{animation-delay:2.2s}
-.sp .hero .eyebrow{animation-delay:2.25s}.sp .hero h1 .ln:nth-child(1){animation-delay:2.35s}.sp .hero h1 .ln:nth-child(2){animation-delay:2.6s}.sp .hero h1 i{animation-delay:3s}.sp .hero p{animation-delay:3.2s}.sp .hero .btn{animation-delay:3.4s}
+#splash .tx{font-family:'Anton','Oswald','Arial Narrow',Impact,sans-serif;text-transform:uppercase;line-height:.98;font-size:clamp(46px,9.2vw,138px);letter-spacing:.01em}
+#splash .tx .l{display:block;overflow:hidden;padding-bottom:.06em}
+#splash .tx .l span{display:block;transform:translateY(105%);animation:spup .75s cubic-bezier(.22,.61,.36,1) forwards}
+#splash .tx .l:nth-child(1) span{animation-delay:.2s}.tx .l:nth-child(2) span{animation-delay:.42s}
+#splash .tx .l:nth-child(3) span{animation-delay:.64s}#splash .tx .l:nth-child(4) span{animation-delay:.86s}
+#splash .tx .hi{font-size:.42em;color:#a8c6f8;letter-spacing:.06em}
+#splash .tx .ac{color:#a8c6f8}
+@keyframes spup{to{transform:none}}
+#splash .ci{flex:0 0 auto;width:min(36vw,440px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7fa4e0,#3f68a8);position:relative;overflow:hidden;box-shadow:0 0 0 clamp(6px,1vw,14px) rgba(255,255,255,.1);animation:spface .9s cubic-bezier(.22,.61,.36,1) .35s both}
+#splash .ci svg{position:absolute;left:12%;right:12%;bottom:-2%;width:76%;height:auto;fill:#14284b;opacity:.9}
+#splash .ci img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top}
+#splash .ft{position:absolute;left:8vw;right:8vw;bottom:clamp(40px,9vh,90px);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:clamp(11px,1.5vw,14px);letter-spacing:.28em;text-transform:uppercase;color:#bfcde6;animation:rise .8s cubic-bezier(.22,.61,.36,1) 1.3s both}
+@keyframes spface{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:none}}
+@media(max-width:700px){.sp #splash{flex-direction:column-reverse;justify-content:center;align-items:flex-start;gap:28px;padding:0 7vw 60px}#splash .ci{width:52vw;align-self:flex-end}#splash .tx{font-size:clamp(48px,15.5vw,90px)}#splash .ft{left:7vw;right:7vw;bottom:34px;letter-spacing:.2em}}
+.sp nav{animation-delay:2.6s}
+.sp .hero .eyebrow{animation-delay:2.65s}.sp .hero h1 .ln:nth-child(1){animation-delay:2.75s}.sp .hero h1 .ln:nth-child(2){animation-delay:3s}.sp .hero h1 i{animation-delay:3.4s}.sp .hero p{animation-delay:3.6s}.sp .hero .btn{animation-delay:3.8s}
 @media (prefers-reduced-motion:reduce){#splash{display:none!important}}
-</style></head><body><div id="splash" aria-hidden="true"><div class="face">D<img src="me.jpg" alt="" onerror="this.remove()"></div><div class="nm">DIVIKSH MENDIRATTA</div><div class="rl">Video Editor</div><div class="bar"></div></div>
+</style></head><body><div id="splash" aria-hidden="true"><div class="tx"><span class="l"><span class="hi">Hello, I'm</span></span><span class="l"><span class="ac">Diviksh</span></span><span class="l"><span>Mendiratta</span></span></div><div class="ci"><svg viewBox="0 0 200 220"><circle cx="100" cy="70" r="46"/><path d="M10 220c0-62 40-88 90-88s90 26 90 88z"/></svg><img src="me.jpg" alt="" onerror="this.remove()"></div><div class="ft"><span>Video editor · Explainers &amp; Shorts</span><span>Tap to enter</span></div></div>
 <nav><a class="logo" href="#">DIVIKSH MENDIRATTA</a><div><a href="#portrait">9:16 WORK</a><a href="#landscape">16:9 WORK</a><a href="#process">PROCESS</a><a href="#contact">CONTACT</a></div></nav>
 <header class="hero"><div class="eyebrow">Video editor · Explainers &amp; Shorts</div>
 <h1><span class="ln">Stories that hold</span> <span class="ln">attention,</span> <i>frame by frame.</i></h1>
@@ -188,7 +194,7 @@ if("IntersectionObserver" in window){
  setTimeout(()=>{if(!document.querySelector(".in"))showAll()},2500);
 }else{showAll();}
 window.addEventListener("error",showAll);
-const sp=document.getElementById("splash");if(sp){sp.addEventListener("click",()=>sp.classList.add("out"));document.addEventListener("keydown",()=>sp.classList.add("out"),{once:true});setTimeout(()=>sp.remove(),3200);}
+const sp=document.getElementById("splash");if(sp){sp.addEventListener("click",()=>sp.classList.add("out"));document.addEventListener("keydown",()=>sp.classList.add("out"),{once:true});setTimeout(()=>sp.remove(),3800);}
 const m=document.getElementById("modal"),mv=m.querySelector("video");
 document.addEventListener("click",e=>{
  const c=e.target.closest(".card");
