@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diviksh Mendiratta | Video Editor</title>
+<meta name="description" content="Video editor for explainers, Shorts and long-form videos in Hindi and English.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#14284b;--bg:#fbfaf7;--ink:#1a1a1a;--mute:#6b665b;--line:#e6e2d8}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:'Inter','Noto Sans Devanagari',sans-serif;line-height:1.5}
+.serif,h1,h2,h4,.logo{font-family:'Cormorant Garamond','Noto Serif Devanagari',serif;font-weight:500}
+nav{display:flex;justify-content:space-between;align-items:center;padding:28px 6vw;font-size:13px;letter-spacing:3px}
+.logo{color:var(--navy);font-size:22px;font-weight:600;letter-spacing:4px;text-decoration:none}
+nav div a{color:#555;text-decoration:none;margin-left:34px}nav div a:hover{color:var(--navy)}
+.hero{padding:90px 6vw 80px;border-bottom:1px solid var(--line)}
+.eyebrow{color:var(--navy);letter-spacing:3px;font-size:13px;font-weight:500;text-transform:uppercase}
+h1{font-size:clamp(46px,7.2vw,104px);line-height:1;margin:22px 0;max-width:1100px}
+h1 i{color:var(--navy)}
+.hero p{color:var(--mute);font-size:19px;max-width:600px}
+.btn{display:inline-block;margin-top:34px;padding:15px 34px;border:1px solid var(--navy);color:var(--navy);letter-spacing:3px;font-size:13px;font-weight:500;text-decoration:none;text-transform:uppercase}
+.btn:hover{background:var(--navy);color:#fff}
+section.work{padding:80px 6vw;border-bottom:1px solid var(--line)}
+.sh{display:flex;align-items:baseline;gap:20px;flex-wrap:wrap;margin-bottom:12px}
+.sh h2{font-size:clamp(36px,4vw,56px)}.sh h2 em{color:var(--navy)}
+.sh span{color:var(--navy);letter-spacing:3px;font-size:12px;font-weight:500}
+.sub{color:#7a7468;margin-bottom:44px}
+.grid{display:grid;gap:24px;align-items:start}
+.grid.p{grid-template-columns:repeat(5,1fr)}
+.grid.l{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:28px}
+.card{cursor:pointer;background:none;border:0;text-align:left;color:inherit;font:inherit;padding:0}
+.th{position:relative;border-radius:18px;border:1px solid #ddd8cb;overflow:hidden;background:linear-gradient(145deg,#14284b,#4a6fa5)}
+.p .th{aspect-ratio:9/16}.l .th{aspect-ratio:16/9}
+.th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;text-shadow:0 2px 10px #000a;transition:.2s}
+.card:hover .play{transform:scale(1.2)}
+.card h4{font-size:22px;font-weight:600;margin-top:12px;line-height:1.2}
+.card p{color:#7a7468;font-size:13px;margin-top:3px}
+.contact{text-align:center;padding:90px 6vw 50px}
+.contact h2{font-size:clamp(34px,4vw,50px);margin-bottom:14px}
+.contact p{color:var(--mute)}
+.links{margin-top:10px;display:flex;gap:26px;justify-content:center;flex-wrap:wrap}
+.links a{color:var(--navy);text-decoration:none;border-bottom:1px solid var(--navy)}
+footer{text-align:center;color:#999;font-size:12px;padding:20px 0 30px;letter-spacing:2px}
+#modal{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;z-index:9}
+#modal.on{display:flex}
+#modal video{border-radius:18px;max-width:92vw;max-height:88vh;background:#000}
+#modal button{position:absolute;top:18px;right:24px;background:none;border:0;color:#fff;font-size:34px;cursor:pointer}
+/* animations */
+@keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+.hero .eyebrow,.hero h1,.hero p,.hero .btn{opacity:0;animation:rise .9s cubic-bezier(.22,.61,.36,1) forwards}
+.hero h1{animation-delay:.15s}.hero p{animation-delay:.32s}.hero .btn{animation-delay:.48s}
+.card{opacity:0;transform:translateY(28px);transition:opacity .7s cubic-bezier(.22,.61,.36,1),transform .7s cubic-bezier(.22,.61,.36,1)}
+.card.in{opacity:1;transform:none}
+.card .th{transition:transform .35s cubic-bezier(.22,.61,.36,1),box-shadow .35s}
+.card:hover .th{transform:translateY(-6px);box-shadow:0 18px 42px rgba(20,40,75,.18)}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}.hero .eyebrow,.hero h1,.hero p,.hero .btn,.card{opacity:1!important;transform:none!important}}
+@media(max-width:1000px){.grid.p{grid-template-columns:repeat(3,1fr)}}@media(max-width:700px){.grid.p{grid-template-columns:repeat(2,1fr);gap:16px}.grid.l{grid-template-columns:1fr}nav div a:not(:last-child){display:none}.hero{padding:60px 6vw}}
+</style></head><body>
+<nav><a class="logo" href="#">DIVIKSH MENDIRATTA</a><div><a href="#portrait">9:16 WORK</a><a href="#landscape">16:9 WORK</a><a href="#contact">CONTACT</a></div></nav>
+<header class="hero"><div class="eyebrow">Video editor · Explainers &amp; Shorts</div>
+<h1>Stories that hold attention, <i>frame by frame.</i></h1>
+<p>Explainers, Shorts and long-form edits in Hindi and English. Every video below is a finished sample.</p>
+<a class="btn" href="#portrait">View work</a></header>
+
+<section class="work" id="portrait"><div class="sh"><h2>9:16 <em>Portrait</em></h2><span>SHORTS · REELS</span></div>
+<div class="sub">Vertical videos for Shorts, Reels and Status.</div><div class="grid p" id="gp"></div></section>
+<section class="work" id="landscape"><div class="sh"><h2>16:9 <em>Landscape</em></h2><span>YOUTUBE · LONG FORM</span></div>
+<div class="sub">Horizontal videos for YouTube.</div><div class="grid l" id="gl"></div></section>
+
+<section class="contact" id="contact"><h2>Let's make your next video.</h2><p>Tell me what you need and I'll reply soon.</p>
+<a class="btn" id="cta" href="#contact">Get in touch</a>
+<div class="links" id="links"></div></section>
+<footer>© 2026 DIVIKSH MENDIRATTA</footer>
+<div id="modal"><button aria-label="Close">×</button><video controls playsinline></video></div>
+
+<script>
+/* ===== EDIT HERE ===== */
+const CONTACT={whatsapp:"917583083647",email:"divikshmehendiratta08@gmail.com",instagram:""}; // e.g. whatsapp:"919999999999", email:"a@b.com", instagram:"handle"
+// src = file inside  ; leave src:"" for a placeholder card
+const PORTRAIT=[
+ {t:"Gravity",c:"Physics",src:"gravity"},
+ {t:"Heart in one minute",c:"Biology",src:"heart-short"},
+ {t:"Why does the Moon change shape?",c:"Space",src:"moon-phases"},
+ {t:"Lok Sabha vs Rajya Sabha",c:"Civics",src:"loksabha-rajyasabha"},
+ {t:"SDM vs Tehsildar",c:"Civics",src:"sdm-tehsildar"}];
+const LANDSCAPE=[
+ {t:"Newton's Three Laws",c:"Physics",src:"newtons-three-laws"},
+ {t:"Aasman neela kyun dikhta hai?",c:"Science",src:"aasman-neela"},
+ {t:"How the internet runs under the sea",c:"Tech",src:"internet-cables"},
+ {t:"Heart",c:"Biology",src:"heart"},
+ {t:"Planets, to scale",c:"Space",src:"planets-scale"}];
+/* ===================== */
+const grads=["#14284b,#4a6fa5","#0b1d3a,#2f5d9e","#1c2f52,#7f9cc7","#223a63,#5b7fb5","#0f2240,#3d6aa8","#2a4570,#8aa6cf"];
+function render(list,el,cls){
+ el.innerHTML=list.map((v,i)=>`<button class="card ${cls}" style="transition-delay:${(i%5)*70}ms" data-src="${v.src||""}">
+  <div class="th" style="background:linear-gradient(145deg,${grads[i%6]})">${v.src?`<img src="${v.src}.jpg" alt="${v.t}" loading="lazy">`:""}<div class="play">▶</div></div>
+  <h4>${v.t}</h4><p>${v.c}</p></button>`).join("");
+}
+render(PORTRAIT,gp,"p");render(LANDSCAPE,gl,"l");
+if("IntersectionObserver" in window){
+ const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){en.target.classList.add("in");io.unobserve(en.target);}})},{threshold:.15,rootMargin:"0px 0px -8% 0px"});
+ document.querySelectorAll(".card").forEach(c=>io.observe(c));
+}else{document.querySelectorAll(".card").forEach(c=>c.classList.add("in"));}
+const m=document.getElementById("modal"),mv=m.querySelector("video");
+document.addEventListener("click",e=>{
+ const c=e.target.closest(".card");
+ if(c&&c.dataset.src){mv.src=""+c.dataset.src+".mp4";mv.poster=""+c.dataset.src+".jpg";m.classList.add("on");mv.play();}
+ else if(e.target===m||e.target.tagName==="BUTTON"&&m.contains(e.target)){m.classList.remove("on");mv.pause();mv.removeAttribute("src");}
+});
+const L=[];
+if(CONTACT.whatsapp)L.push(`<a href="https://wa.me/${CONTACT.whatsapp}">WhatsApp</a>`);
+if(CONTACT.email)L.push(`<a href="mailto:${CONTACT.email}">${CONTACT.email}</a>`);
+if(CONTACT.instagram)L.push(`<a href="https://instagram.com/${CONTACT.instagram}">Instagram</a>`);
+if(L.length){links.innerHTML=L.join("");cta.href=(CONTACT.whatsapp?`https://wa.me/${CONTACT.whatsapp}`:CONTACT.email?`mailto:${CONTACT.email}`:`https://instagram.com/${CONTACT.instagram}`);}
+else links.innerHTML='<span style="color:#999">[ WhatsApp · Email · Instagram: add details ]</span>';
+</script></body></html>
