@@ -88,7 +88,6 @@ section.work{border-top:0}
 /* entrance animations v2 */
 nav{animation:navin .7s cubic-bezier(.22,.61,.36,1) both}
 @keyframes navin{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
-.hero h1 i{display:inline-block;opacity:0;animation:rise 1s cubic-bezier(.22,.61,.36,1) .55s forwards}
 .js .rv{transition:opacity .7s cubic-bezier(.22,.61,.36,1),transform .7s cubic-bezier(.22,.61,.36,1)}
 .js .rv:not(.in){opacity:0;transform:translateY(24px)}
 .step{transition:opacity .7s cubic-bezier(.22,.61,.36,1),transform .7s cubic-bezier(.22,.61,.36,1),box-shadow .3s}
@@ -101,10 +100,21 @@ nav div a::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:
 nav div a:hover::after{transform:scaleX(1)}
 @media(max-width:700px){.js .rv:not(.in),.js .card:not(.in){transform:translateY(16px)}}
 @media (prefers-reduced-motion:reduce){nav,.hero h1 i,.rv,.step,.btn,.card{opacity:1!important;transform:none!important;animation:none!important;transition:none!important}}
+
+.hero h1{opacity:1!important;animation:none!important}
+.hero h1 .ln,.hero h1 i{display:inline-block;opacity:0;animation:rise .9s cubic-bezier(.22,.61,.36,1) forwards}
+.hero h1 .ln:nth-child(1){animation-delay:.15s}.hero h1 .ln:nth-child(2){animation-delay:.4s}.hero h1 i{animation-delay:.8s}
+.hero p{animation-delay:1.0s}.hero .btn{animation-delay:1.2s}
+.card .th{overflow:hidden}
+.card .th img{transition:transform .6s cubic-bezier(.22,.61,.36,1)}
+.card:hover .th img{transform:scale(1.07)}
+.play i{transition:transform .3s cubic-bezier(.22,.61,.36,1)}
+.card:hover .play i{transform:scale(1.25)}
+@media (prefers-reduced-motion:reduce){.hero h1 .ln,.hero h1 i{opacity:1!important;animation:none!important}.card .th img,.play i{transition:none!important;transform:none!important}}
 </style></head><body>
 <nav><a class="logo" href="#">DIVIKSH MENDIRATTA</a><div><a href="#portrait">9:16 WORK</a><a href="#landscape">16:9 WORK</a><a href="#process">PROCESS</a><a href="#contact">CONTACT</a></div></nav>
 <header class="hero"><div class="eyebrow">Video editor · Explainers &amp; Shorts</div>
-<h1>Stories that hold attention, <i>frame by frame.</i></h1>
+<h1><span class="ln">Stories that hold</span> <span class="ln">attention,</span> <i>frame by frame.</i></h1>
 <p>Explainers, Shorts and long-form edits in Hindi and English. Every video below is a finished sample.</p>
 <a class="btn" href="#portrait">View work</a></header>
 
