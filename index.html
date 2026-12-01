@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><script>document.documentElement.className+=" js"</script>
+<html lang="en"><head><meta charset="utf-8"><script>var h=document.documentElement;h.className+=" js";try{if(!sessionStorage.getItem("sp")&&!matchMedia("(prefers-reduced-motion:reduce)").matches){h.className+=" sp";sessionStorage.setItem("sp","1")}}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Diviksh Mendiratta | Video Editor</title>
 <meta name="description" content="Video editor for explainers, Shorts and long-form videos in Hindi and English.">
@@ -111,7 +111,24 @@ nav div a:hover::after{transform:scaleX(1)}
 .play i{transition:transform .3s cubic-bezier(.22,.61,.36,1)}
 .card:hover .play i{transform:scale(1.25)}
 @media (prefers-reduced-motion:reduce){.hero h1 .ln,.hero h1 i{opacity:1!important;animation:none!important}.card .th img,.play i{transition:none!important;transform:none!important}}
-</style></head><body>
+
+/* splash */
+#splash{display:none}
+.sp #splash{display:flex;position:fixed;inset:0;z-index:200;background:var(--navy);color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:22px;border-bottom-left-radius:50% 90px;border-bottom-right-radius:50% 90px;animation:splift .75s cubic-bezier(.7,0,.2,1) 2s forwards;cursor:pointer}
+.sp #splash.out{animation:splift .6s cubic-bezier(.7,0,.2,1) forwards}
+@keyframes splift{to{transform:translateY(-104%);visibility:hidden}}
+#splash .face{width:132px;height:132px;border-radius:50%;background:#fff;color:var(--navy);display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:60px;font-weight:600;position:relative;overflow:hidden;box-shadow:0 0 0 6px rgba(255,255,255,.14),0 14px 40px rgba(0,0,0,.35);animation:spface .8s cubic-bezier(.22,.61,.36,1) .15s both}
+#splash .face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#splash .nm{font-family:'Playfair Display',serif;font-size:clamp(24px,6.2vw,40px);letter-spacing:.14em;font-weight:600;text-align:center;animation:rise .8s cubic-bezier(.22,.61,.36,1) .6s both}
+#splash .rl{font-size:12px;letter-spacing:.3em;color:#9db8e8;text-transform:uppercase;animation:rise .8s cubic-bezier(.22,.61,.36,1) .95s both}
+#splash .bar{width:64px;height:2px;background:rgba(255,255,255,.2);border-radius:2px;overflow:hidden}
+#splash .bar::after{content:"";display:block;height:100%;background:#fff;transform:scaleX(0);transform-origin:left;animation:spbar 1.9s linear .1s forwards}
+@keyframes spface{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes spbar{to{transform:scaleX(1)}}
+.sp nav{animation-delay:2.2s}
+.sp .hero .eyebrow{animation-delay:2.25s}.sp .hero h1 .ln:nth-child(1){animation-delay:2.35s}.sp .hero h1 .ln:nth-child(2){animation-delay:2.6s}.sp .hero h1 i{animation-delay:3s}.sp .hero p{animation-delay:3.2s}.sp .hero .btn{animation-delay:3.4s}
+@media (prefers-reduced-motion:reduce){#splash{display:none!important}}
+</style></head><body><div id="splash" aria-hidden="true"><div class="face">D<img src="me.jpg" alt="" onerror="this.remove()"></div><div class="nm">DIVIKSH MENDIRATTA</div><div class="rl">Video Editor</div><div class="bar"></div></div>
 <nav><a class="logo" href="#">DIVIKSH MENDIRATTA</a><div><a href="#portrait">9:16 WORK</a><a href="#landscape">16:9 WORK</a><a href="#process">PROCESS</a><a href="#contact">CONTACT</a></div></nav>
 <header class="hero"><div class="eyebrow">Video editor · Explainers &amp; Shorts</div>
 <h1><span class="ln">Stories that hold</span> <span class="ln">attention,</span> <i>frame by frame.</i></h1>
@@ -171,6 +188,7 @@ if("IntersectionObserver" in window){
  setTimeout(()=>{if(!document.querySelector(".in"))showAll()},2500);
 }else{showAll();}
 window.addEventListener("error",showAll);
+const sp=document.getElementById("splash");if(sp){sp.addEventListener("click",()=>sp.classList.add("out"));document.addEventListener("keydown",()=>sp.classList.add("out"),{once:true});setTimeout(()=>sp.remove(),3200);}
 const m=document.getElementById("modal"),mv=m.querySelector("video");
 document.addEventListener("click",e=>{
  const c=e.target.closest(".card");
