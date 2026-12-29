@@ -5,7 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0A0A0A">
 <meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Asterisk">
 <title>Asterisk</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root{
     --bg:#0A0A0A; --text:#EDEDED; --muted:#8A8A8A; --faint:#575757;
@@ -17,23 +24,24 @@
   body{
     background:var(--bg);color:var(--text);
     font-family:'Noto Sans',-apple-system,system-ui,Roboto,Arial,sans-serif;
-    font-size:14px;line-height:1.5;
-    -webkit-font-smoothing:antialiased;
+    font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;
     overscroll-behavior:none;
   }
   button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
   input,textarea{font:inherit;color:inherit;background:none;border:none;outline:none;width:100%}
+  input[type=file]{display:none}
   #app{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden}
 
-  /* ---------- top bar ---------- */
+  /* top bar */
   .bar{
-    flex:0 0 54px;height:54px;display:flex;align-items:center;gap:10px;
+    flex:0 0 auto;display:flex;align-items:center;gap:8px;
     padding:0 var(--pad);border-bottom:1px solid var(--line);
     padding-top:env(safe-area-inset-top);
     height:calc(54px + env(safe-area-inset-top));
   }
   .mark{width:19px;height:19px;display:block;color:#fff;flex:0 0 19px}
-  .brand{font-size:14.5px;font-weight:600;letter-spacing:.2px;white-space:nowrap}
+  .brand{font-size:14.5px;font-weight:600;letter-spacing:.2px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;max-width:52vw}
   .grow{flex:1}
   .icon{
     width:40px;height:40px;display:flex;align-items:center;justify-content:center;
@@ -44,21 +52,25 @@
   .icon.primary{color:var(--text)}
   .icon.mic{border:1px solid var(--line-2)}
   .icon.mic.on{border-color:#fff;color:#fff;animation:ring 1.6s ease-in-out infinite}
+  .icon.att{color:var(--text)}
+  .icon[disabled]{opacity:.3;pointer-events:none}
+  .back{color:var(--text)}
   @keyframes ring{
     0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.22)}
     50%{box-shadow:0 0 0 7px rgba(255,255,255,0)}
   }
-  .icon[disabled]{opacity:.35;pointer-events:none}
-  .back{color:var(--text)}
+  .clearspace{width:26px;height:26px;flex:0 0 26px;color:var(--faint);
+    display:flex;align-items:center;justify-content:center;border-radius:50%}
+  .clearspace svg{width:14px;height:14px}
 
-  /* search field in bar */
+  /* search */
   .searchwrap{flex:1;display:none;align-items:center;gap:8px;min-width:0}
   .searchwrap.on{display:flex}
-  .searchwrap svg{width:16px;height:16px;flex:0 0 16px;color:var(--faint)}
+  .searchwrap>svg{width:16px;height:16px;flex:0 0 16px;color:var(--faint)}
   #q{font-size:14px;color:var(--text)}
   #q::placeholder{color:var(--faint)}
 
-  /* ---------- list ---------- */
+  /* list */
   .scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   .sect{
     font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);
@@ -66,7 +78,7 @@
   }
   .rows{border-top:1px solid var(--line)}
   .row{
-    display:flex;align-items:flex-start;gap:14px;
+    display:flex;align-items:flex-start;gap:12px;
     padding:15px var(--pad);border-bottom:1px solid var(--line);
     text-align:left;width:100%;
   }
@@ -80,41 +92,46 @@
     font-size:12.5px;color:var(--faint);margin-top:4px;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
-  .row .meta{font-size:11.5px;color:#4E4E4E;flex:0 0 auto;padding-top:2px}
-  .pinmark{width:12px;height:12px;color:var(--muted);flex:0 0 12px;margin-top:4px}
-
+  .row .meta{font-size:11.5px;color:#4E4E4E;flex:0 0 auto;padding-top:3px}
+  .row .right{display:flex;align-items:center;gap:8px;flex:0 0 auto;padding-top:1px}
+  .pinmark{width:12px;height:12px;color:var(--muted);flex:0 0 12px}
+  .clipmark{width:12px;height:12px;color:var(--faint);flex:0 0 12px}
+  .chip{
+    font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+    border:1px solid var(--line-2);border-radius:5px;padding:3px 7px;white-space:nowrap;
+    max-width:96px;overflow:hidden;text-overflow:ellipsis;
+  }
   .empty{
     display:flex;flex-direction:column;align-items:center;justify-content:center;
-    gap:14px;padding:80px var(--pad);text-align:center;color:var(--faint);
+    gap:14px;padding:72px var(--pad);text-align:center;color:var(--faint);
   }
   .empty .mark{width:34px;height:34px;color:#2A2A2A}
-  .empty p{font-size:13px;max-width:250px;line-height:1.6}
+  .empty p{font-size:13px;max-width:260px;line-height:1.6}
   .btn{
     border:1px solid var(--line-2);border-radius:8px;padding:10px 16px;
     font-size:13px;color:var(--text);letter-spacing:.01em;
   }
   .btn:active{background:rgba(255,255,255,.05)}
 
-  /* ---------- tabs ---------- */
+  /* tabs */
   .tabs{
     flex:0 0 auto;display:flex;align-items:center;justify-content:space-around;
     height:62px;border-top:1px solid var(--line);
-    padding-bottom:env(safe-area-inset-bottom);
-    background:var(--bg);
+    padding-bottom:env(safe-area-inset-bottom);background:var(--bg);
   }
   .tabs button{
     font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);
-    padding:14px 18px;
+    padding:14px 16px;
   }
   .tabs button.on{color:var(--text)}
   .tabs.hide{display:none}
 
-  /* ---------- editor ---------- */
+  /* editor */
   #editor{position:absolute;inset:0;background:var(--bg);display:none;flex-direction:column}
   #editor.on{display:flex}
   .edbar{
-    flex:0 0 54px;display:flex;align-items:center;gap:6px;
-    padding:0 10px 0 4px;border-bottom:1px solid var(--line);
+    flex:0 0 auto;display:flex;align-items:center;gap:4px;
+    padding:0 10px 0 2px;border-bottom:1px solid var(--line);
     padding-top:env(safe-area-inset-top);
     height:calc(54px + env(safe-area-inset-top));
   }
@@ -124,19 +141,50 @@
     padding:20px var(--pad) 6px;
   }
   #title::placeholder{color:#3C3C3C}
+  .meta{display:flex;flex-wrap:wrap;gap:6px;padding:2px var(--pad) 10px;align-items:center}
+  .chipbtn{
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+    border:1px solid var(--line-2);border-radius:6px;padding:5px 8px;max-width:150px;
+  }
+  .chipbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chipbtn .x{color:var(--faint);font-size:11px;letter-spacing:0;padding:0 1px}
+  .chipbtn.add{color:var(--faint);border-style:dashed}
+  #tagIn{
+    font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--text);
+    border:1px solid var(--line-2);border-radius:6px;padding:5px 8px;width:104px;
+  }
+  #tagIn::placeholder{color:#3C3C3C;text-transform:none;letter-spacing:0}
   #body{
     font-size:15px;line-height:1.65;color:#DADADA;
-    padding:4px var(--pad) 90px;flex:0 0 auto;min-height:140px;resize:none;
+    padding:4px var(--pad) 14px;flex:0 0 auto;min-height:110px;resize:none;
     overflow:hidden;display:block;
   }
   #body::placeholder{color:#3C3C3C}
+  .atts{padding:6px var(--pad) 40px;display:flex;flex-direction:column;gap:8px}
+  .attgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+  .thumb{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#121212}
+  .thumb img{display:block;width:100%;height:88px;object-fit:cover}
+  .thumb .rm{
+    position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;
+    background:rgba(10,10,10,.82);color:#EDEDED;display:flex;align-items:center;justify-content:center;
+  }
+  .thumb .rm svg{width:11px;height:11px}
+  .file{
+    display:flex;align-items:center;gap:10px;padding:11px 12px;
+    border:1px solid var(--line);border-radius:8px;background:#111;text-align:left;width:100%;
+  }
+  .file .ic{width:18px;height:18px;flex:0 0 18px;color:var(--muted)}
+  .file .nm{flex:1;min-width:0;font-size:12.5px;color:#D8D8D8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .file .sz{font-size:10.5px;color:var(--faint);flex:0 0 auto}
+  .file .rm{width:26px;height:26px;flex:0 0 26px;color:var(--faint);display:flex;align-items:center;justify-content:center}
+  .file .rm svg{width:12px;height:12px}
   .edfoot{
     flex:0 0 auto;display:flex;align-items:center;gap:10px;
     padding:10px var(--pad);border-top:1px solid var(--line);
     padding-bottom:calc(10px + env(safe-area-inset-bottom));
     font-size:11px;color:var(--faint);letter-spacing:.02em;
   }
-  .edfoot .grow{flex:1;text-align:right}
   .interim{
     font-size:13px;color:var(--muted);font-style:italic;
     padding:0 var(--pad) 8px;display:none;
@@ -150,19 +198,35 @@
     background:#171717;border:1px solid var(--line-2);border-radius:9px;
     padding:11px 14px;font-size:12.5px;display:flex;align-items:center;gap:14px;
     transition:opacity .18s ease,transform .18s ease;max-width:calc(100% - 32px);
-    z-index:20;
+    z-index:30;
   }
   .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
   .toast b{font-weight:500;color:var(--text)}
   .toast button{color:#fff;font-size:12.5px;font-weight:600;letter-spacing:.02em}
 
-  /* wide screens: keep it a column, centred */
+  /* sheet */
+  .sheet{position:fixed;inset:0;background:rgba(0,0,0,.62);display:none;z-index:40;align-items:flex-end}
+  .sheet.on{display:flex}
+  .sheetpanel{
+    width:100%;background:#111;border-top:1px solid var(--line-2);
+    border-radius:14px 14px 0 0;padding:10px 0 calc(14px + env(safe-area-inset-bottom));
+    max-height:76vh;overflow-y:auto;
+  }
+  .sheettitle{font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);padding:14px var(--pad) 8px}
+  .sheetrow{
+    display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+    padding:14px var(--pad);font-size:14px;color:var(--text);border-top:1px solid var(--line);
+  }
+  .sheetrow .c{font-size:11px;color:var(--faint);margin-left:auto}
+  .sheetrow.sel{color:#fff}
+  .sheetrow.sel .c{color:#fff}
+  .sheetrow.danger{color:#D9D9D9}
+
   @media (min-width:720px){
-    #app,#editor{
-      max-width:760px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line);
-    }
+    #app,#editor{max-width:760px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line)}
     #app{position:relative;height:100vh}
     #editor{position:fixed;left:50%;transform:translateX(-50%);width:760px}
+    .sheetpanel{max-width:760px;margin:0 auto}
   }
 </style>
 </head>
@@ -196,12 +260,22 @@
   <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
     <path d="M6 6l12 12M18 6L6 18"/>
   </symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 11.4l-7.8 7.8a4.6 4.6 0 0 1-6.5-6.5l8.3-8.3a3.1 3.1 0 0 1 4.4 4.4l-8.2 8.2a1.6 1.6 0 0 1-2.2-2.2l7.4-7.4"/>
+  </symbol>
+  <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5"/>
+  </symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24" fill="currentColor">
+    <circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/>
+  </symbol>
 </svg>
 
 <div id="app">
   <header class="bar">
     <svg class="mark" id="barMark"><use href="#i-mark"/></svg>
     <span class="brand" id="barBrand">Asterisk</span>
+    <button class="clearspace" id="clearSpace" aria-label="Clear space filter" hidden><svg><use href="#i-close"/></svg></button>
     <div class="searchwrap" id="searchwrap">
       <svg><use href="#i-search"/></svg>
       <input id="q" type="search" placeholder="Search notes" autocomplete="off" enterkeyhint="search">
@@ -215,9 +289,9 @@
   <div class="scroll" id="list"></div>
 
   <nav class="tabs" id="tabs">
-    <button data-filter="all" class="on">All</button>
-    <button data-filter="pinned">Pinned</button>
-    <button data-filter="recent">Recent</button>
+    <button data-tab="all" class="on">All</button>
+    <button data-tab="pinned">Pinned</button>
+    <button data-tab="spaces">Spaces</button>
   </nav>
 
   <div class="toast" id="toast"><b id="toastText"></b><button id="toastAct" hidden></button></div>
@@ -227,14 +301,17 @@
   <div class="edbar">
     <button class="icon back" id="btnBack" aria-label="Back"><svg><use href="#i-back"/></svg></button>
     <span class="grow"></span>
+    <button class="icon att" id="btnAtt" aria-label="Add files"><svg><use href="#i-clip"/></svg></button>
     <button class="icon" id="btnPin" aria-label="Pin note"><svg><use href="#i-pin"/></svg></button>
     <button class="icon" id="btnDel" aria-label="Delete note"><svg><use href="#i-trash"/></svg></button>
     <button class="icon mic" id="btnMic" aria-label="Voice typing"><svg><use href="#i-mic"/></svg></button>
   </div>
   <div class="edbody">
     <input id="title" placeholder="Title" autocomplete="off" enterkeyhint="next">
+    <div class="meta" id="meta"></div>
     <div class="interim" id="interim"></div>
     <textarea id="body" placeholder="Start writing…" spellcheck="true"></textarea>
+    <div class="atts" id="atts"></div>
   </div>
   <div class="edfoot">
     <span id="state">Saved</span>
@@ -243,15 +320,21 @@
   </div>
 </section>
 
+<div class="sheet" id="sheet"><div class="sheetpanel" id="sheetPanel"></div></div>
+<input type="file" id="fileIn" multiple>
+<input type="file" id="backupIn" accept="application/json,.json">
+
 <script>
 "use strict";
-/* Asterisk - a local notes app. Everything stays on this device. */
+/* Asterisk - notes that stay on this device. No account, no server, no uploads. */
 
-var DB_NAME = "asterisk", DB_VER = 1, STORE = "notes";
-var db = null, useLS = false, LS_KEY = "asterisk.notes.v1";
-var notes = [];
-var state = { view: "list", filter: "all", q: "", current: null };
+var DB_NAME = "asterisk", DB_VER = 2;
+var S_NOTES = "notes", S_SPACES = "spaces", S_FILES = "files";
+var db = null, useLS = false, LS_KEY = "asterisk.notes.v2";
+var notes = [], spaces = [];
+var state = { view: "list", tab: "all", q: "", spaceId: null, current: null };
 var saveTimer = null, lastDeleted = null, toastTimer = null;
+var urlCache = [];
 
 /* ---------------- storage ---------------- */
 function openDB(){
@@ -261,59 +344,105 @@ function openDB(){
     try { req = indexedDB.open(DB_NAME, DB_VER); } catch(e){ return rej(e); }
     req.onupgradeneeded = function(e){
       var d = e.target.result;
-      if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: "id" });
+      if (!d.objectStoreNames.contains(S_NOTES)) d.createObjectStore(S_NOTES, { keyPath: "id" });
+      if (!d.objectStoreNames.contains(S_SPACES)) d.createObjectStore(S_SPACES, { keyPath: "id" });
+      if (!d.objectStoreNames.contains(S_FILES)) d.createObjectStore(S_FILES, { keyPath: "id" });
     };
     req.onsuccess = function(){ res(req.result); };
     req.onerror = function(){ rej(req.error || new Error("idb error")); };
     req.onblocked = function(){ rej(new Error("idb blocked")); };
-    setTimeout(function(){ if (!db) rej(new Error("idb timeout")); }, 3000);
+    setTimeout(function(){ if (!db) rej(new Error("idb timeout")); }, 4000);
   });
 }
-function lsAll(){
-  try { return JSON.parse(localStorage.getItem(LS_KEY) || "[]"); } catch(e){ return []; }
+function tx(store, mode){
+  return db.transaction(store, mode).objectStore(store);
 }
-function lsWrite(){
-  try { localStorage.setItem(LS_KEY, JSON.stringify(notes)); } catch(e){ note("Storage is full"); }
-}
-function dbAll(){
+function dbAll(store){
   return new Promise(function(res, rej){
-    var tx = db.transaction(STORE, "readonly"), out = [];
-    tx.objectStore(STORE).openCursor().onsuccess = function(e){
+    var out = [], r = tx(store, "readonly").openCursor();
+    r.onsuccess = function(e){
       var c = e.target.result;
       if (c){ out.push(c.value); c.continue(); } else res(out);
     };
-    tx.onerror = function(){ rej(tx.error); };
+    r.onerror = function(){ rej(r.error); };
   });
 }
-function dbPut(n){
+function dbPut(store, val){
   return new Promise(function(res, rej){
-    var tx = db.transaction(STORE, "readwrite");
-    tx.objectStore(STORE).put(n);
-    tx.oncomplete = function(){ res(); };
-    tx.onerror = function(){ rej(tx.error); };
+    var t = db.transaction(store, "readwrite");
+    t.objectStore(store).put(val);
+    t.oncomplete = function(){ res(); };
+    t.onerror = function(){ rej(t.error); };
   });
 }
-function dbDel(id){
+function dbDel(store, id){
   return new Promise(function(res, rej){
-    var tx = db.transaction(STORE, "readwrite");
-    tx.objectStore(STORE).delete(id);
-    tx.oncomplete = function(){ res(); };
-    tx.onerror = function(){ rej(tx.error); };
+    var t = db.transaction(store, "readwrite");
+    t.objectStore(store).delete(id);
+    t.oncomplete = function(){ res(); };
+    t.onerror = function(){ rej(t.error); };
   });
 }
-function persist(n){
-  if (useLS){ lsWrite(); return Promise.resolve(); }
-  return dbPut(n).catch(function(){ useLS = true; lsWrite(); });
+function dbGet(store, id){
+  return new Promise(function(res, rej){
+    var r = tx(store, "readonly").get(id);
+    r.onsuccess = function(){ res(r.result); };
+    r.onerror = function(){ rej(r.error); };
+  });
 }
-function forget(id){
+function dbClear(store){
+  return new Promise(function(res, rej){
+    var t = db.transaction(store, "readwrite");
+    t.objectStore(store).clear();
+    t.oncomplete = function(){ res(); };
+    t.onerror = function(){ rej(t.error); };
+  });
+}
+
+/* localStorage fallback: text only, used when IndexedDB is unavailable */
+function lsRead(){
+  try {
+    var raw = localStorage.getItem(LS_KEY);
+    var o = raw ? JSON.parse(raw) : { notes: [], spaces: [] };
+    return { notes: o.notes || [], spaces: o.spaces || [] };
+  } catch(e){ return { notes: [], spaces: [] }; }
+}
+function lsWrite(){
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ notes: notes, spaces: spaces })); }
+  catch(e){ note("Storage is full"); }
+}
+
+function saveNote(n){
   if (useLS){ lsWrite(); return Promise.resolve(); }
-  return dbDel(id).catch(function(){ useLS = true; lsWrite(); });
+  return dbPut(S_NOTES, n).catch(function(){ useLS = true; lsWrite(); });
+}
+function dropNote(id){
+  if (useLS){ lsWrite(); return Promise.resolve(); }
+  return dbDel(S_NOTES, id).catch(function(){ useLS = true; lsWrite(); });
+}
+function saveSpace(s){
+  if (useLS){ lsWrite(); return Promise.resolve(); }
+  return dbPut(S_SPACES, s).catch(function(){ useLS = true; lsWrite(); });
+}
+function dropSpace(id){
+  if (useLS){ lsWrite(); return Promise.resolve(); }
+  return dbDel(S_SPACES, id).catch(function(){ useLS = true; lsWrite(); });
+}
+function putBlob(rec){
+  if (useLS) return Promise.reject(new Error("no blob storage"));
+  return dbPut(S_FILES, rec);
+}
+function getBlob(id){
+  if (useLS) return Promise.resolve(null);
+  return dbGet(S_FILES, id).catch(function(){ return null; });
+}
+function dropBlob(id){
+  if (useLS) return Promise.resolve();
+  return dbDel(S_FILES, id).catch(function(){});
 }
 
 /* ---------------- helpers ---------------- */
-function uid(){
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-}
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function esc(s){
   return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
     return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
@@ -338,29 +467,49 @@ function snippetOf(n){
   return raw.slice(0, 140);
 }
 function whenOf(ts){
-  var d = new Date(ts), now = Date.now(), diff = (now - ts) / 1000;
+  var d = new Date(ts), diff = (Date.now() - ts) / 1000;
   if (diff < 60) return "now";
   if (diff < 3600) return Math.floor(diff / 60) + "m";
   if (diff < 86400) return Math.floor(diff / 3600) + "h";
-  if (diff < 86400 * 7) return Math.floor(diff / 86400) + "d";
-  var dd = d.getDate(), mm = d.toLocaleString(undefined, { month: "short" });
-  return dd + " " + mm;
+  if (diff < 604800) return Math.floor(diff / 86400) + "d";
+  return d.getDate() + " " + d.toLocaleString(undefined, { month: "short" });
 }
+function bytes(n){
+  if (n < 1024) return n + " B";
+  if (n < 1048576) return (n / 1024).toFixed(n < 10240 ? 1 : 0) + " KB";
+  if (n < 1073741824) return (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + " MB";
+  return (n / 1073741824).toFixed(1) + " GB";
+}
+function spaceOf(n){
+  if (!n.spaceId) return null;
+  for (var i = 0; i < spaces.length; i++) if (spaces[i].id === n.spaceId) return spaces[i];
+  return null;
+}
+function spaceName(n){ var s = spaceOf(n); return s ? s.name : ""; }
+function attsOf(n){ return n.attachments || []; }
+function tagsOf(n){ return n.tags || []; }
 function sortNotes(){
   notes.sort(function(a, b){
     if (!!b.pinned !== !!a.pinned) return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
     return (b.updated || 0) - (a.updated || 0);
   });
 }
+function normNote(n){
+  n.title = n.title || ""; n.body = n.body || "";
+  n.tags = n.tags || []; n.attachments = n.attachments || [];
+  n.spaceId = n.spaceId || null; n.pinned = !!n.pinned;
+  n.created = n.created || Date.now(); n.updated = n.updated || n.created;
+  return n;
+}
 function visible(){
   var q = state.q.trim().toLowerCase();
-  var list = notes.filter(function(n){
-    if (state.filter === "pinned" && !n.pinned) return false;
+  return notes.filter(function(n){
+    if (state.spaceId && n.spaceId !== state.spaceId) return false;
+    if (state.tab === "pinned" && !n.pinned) return false;
     if (!q) return true;
-    return ((n.title || "") + " " + (n.body || "")).toLowerCase().indexOf(q) >= 0;
+    var hay = [n.title, n.body, spaceName(n)].concat(tagsOf(n), attsOf(n).map(function(a){ return a.name; })).join(" ").toLowerCase();
+    return hay.indexOf(q) >= 0;
   });
-  if (state.filter === "recent") list = list.filter(function(n){ return !n.pinned; });
-  return list;
 }
 function note(msg, actionLabel, action){
   var t = document.getElementById("toast");
@@ -372,41 +521,60 @@ function note(msg, actionLabel, action){
   clearTimeout(toastTimer);
   toastTimer = setTimeout(hideToast, 4200);
 }
-function hideToast(){
-  document.getElementById("toast").classList.remove("on");
+function hideToast(){ document.getElementById("toast").classList.remove("on"); }
+function clearUrls(){
+  urlCache.forEach(function(u){ try { URL.revokeObjectURL(u); } catch(e){} });
+  urlCache = [];
 }
 
-/* ---------------- render ---------------- */
-function render(){
+/* ---------------- render: list + spaces ---------------- */
+function setBar(){
+  var brand = document.getElementById("barBrand");
+  var cs = document.getElementById("clearSpace");
+  if (state.spaceId){
+    var s = spaces.filter(function(x){ return x.id === state.spaceId; })[0];
+    brand.textContent = s ? s.name : "Space";
+    cs.hidden = false;
+  } else {
+    brand.textContent = "Asterisk";
+    cs.hidden = true;
+  }
+}
+function rowHTML(n){
+  var tag = spaceName(n) || (tagsOf(n)[0] || "");
+  var atts = attsOf(n).length;
+  return '<button class="row" data-id="' + n.id + '">' +
+    '<div class="txt"><h3>' + esc(titleOf(n)) + '</h3>' +
+      (snippetOf(n) ? '<p>' + esc(snippetOf(n)) + '</p>' : '') + '</div>' +
+    '<div class="right">' +
+      (atts ? '<svg class="clipmark"><use href="#i-clip"/></svg>' : '') +
+      (n.pinned ? '<svg class="pinmark"><use href="#i-pin"/></svg>' : '') +
+      (tag ? '<span class="chip">' + esc(tag) + '</span>' : '') +
+      '<span class="meta">' + whenOf(n.updated || n.created) + '</span>' +
+    '</div>' +
+  '</button>';
+}
+function renderList(){
   var el = document.getElementById("list");
   var list = visible();
   if (!list.length){
-    el.innerHTML =
-      '<div class="empty">' +
-        '<svg class="mark"><use href="#i-mark"/></svg>' +
-        '<p>' + (state.q ? "Nothing matches \u201c" + esc(state.q) + "\u201d."
-                : state.filter === "pinned" ? "No pinned notes yet."
-                : "No notes yet. Tap + and write the first one.") + '</p>' +
-        (state.q ? "" : '<button class="btn" id="emptyNew">New note</button>') +
-      '</div>';
+    var msg = state.q ? "Nothing matches \u201c" + esc(state.q) + "\u201d."
+            : state.tab === "pinned" ? "No pinned notes yet."
+            : state.spaceId ? "Nothing in this space yet."
+            : "No notes yet. Tap + and write the first one.";
+    el.innerHTML = '<div class="empty">' +
+      '<svg class="mark"><use href="#i-mark"/></svg><p>' + msg + '</p>' +
+      (state.q ? "" : '<button class="btn" id="emptyNew">New note</button>') + '</div>';
     var b = document.getElementById("emptyNew");
     if (b) b.onclick = newNote;
     return;
   }
-  function rowHTML(n){
-    return '<button class="row" data-id="' + n.id + '">' +
-      '<div class="txt"><h3>' + esc(titleOf(n)) + '</h3>' + (snippetOf(n) ? '<p>' + esc(snippetOf(n)) + '</p>' : '') + '</div>' +
-      (n.pinned ? '<svg class="pinmark"><use href="#i-pin"/></svg>' : '') +
-      '<span class="meta">' + whenOf(n.updated || n.created || Date.now()) + '</span>' +
-    '</button>';
-  }
   var html = "";
-  var grouped = state.filter === "all" && !state.q;
-  if (grouped){
+  if (!state.q && !state.spaceId && state.tab === "all"){
     var pin = list.filter(function(n){ return n.pinned; });
     var rest = list.filter(function(n){ return !n.pinned; });
     if (pin.length) html += '<div class="sect">Pinned</div><div class="rows">' + pin.map(rowHTML).join("") + '</div>';
-    if (rest.length) html += '<div class="sect">Notes</div><div class="rows">' + rest.map(rowHTML).join("") + '</div>';
+    if (rest.length) html += (pin.length ? '<div class="sect">Notes</div>' : "") + '<div class="rows">' + rest.map(rowHTML).join("") + '</div>';
   } else {
     html = '<div class="rows">' + list.map(rowHTML).join("") + '</div>';
   }
@@ -415,16 +583,76 @@ function render(){
     r.onclick = function(){ openNote(r.getAttribute("data-id")); };
   });
 }
+function renderSpaces(){
+  var el = document.getElementById("list");
+  var counts = {};
+  notes.forEach(function(n){ if (n.spaceId) counts[n.spaceId] = (counts[n.spaceId] || 0) + 1; });
+  var orphan = notes.filter(function(n){ return n.spaceId && !spaceOf(n); }).length;
+  var html = '<div class="sect">Spaces</div><div class="rows">';
+  spaces.forEach(function(s){
+    html += '<button class="row" data-space="' + s.id + '">' +
+      '<div class="txt"><h3>' + esc(s.name) + '</h3><p>' + (counts[s.id] || 0) + (counts[s.id] === 1 ? " note" : " notes") + '</p></div>' +
+      '<div class="right"><span class="meta">' + whenOf(s.created || Date.now()) + '</span></div>' +
+    '</button>';
+  });
+  html += '<button class="row" id="newSpace"><div class="txt"><h3 style="color:#8A8A8A">New space</h3></div>' +
+          '<div class="right"><span class="meta">+</span></div></button>';
+  html += '</div>';
+  html += '<div class="sect">Backup</div><div class="rows">' +
+    '<button class="row" id="doExport"><div class="txt"><h3>Export backup</h3><p>One file with every note, space and tag</p></div></button>' +
+    '<button class="row" id="doImport"><div class="txt"><h3>Restore from backup</h3><p>Replaces what is on this phone</p></div></button>' +
+  '</div>';
+  html += '<div class="sect">On this device</div><div class="rows">' +
+    '<div class="row" style="border-bottom:none"><div class="txt"><h3 style="font-size:12.5px;color:#8A8A8A" id="usage">' +
+    notes.length + (notes.length === 1 ? " note" : " notes") + " \u00b7 " + spaces.length + (spaces.length === 1 ? " space" : " spaces") +
+    '</h3></div></div></div>';
+  el.innerHTML = html;
+  Array.prototype.forEach.call(el.querySelectorAll("[data-space]"), function(r){
+    r.onclick = function(){ state.spaceId = r.getAttribute("data-space"); state.tab = "all"; render(); };
+  });
+  document.getElementById("newSpace").onclick = newSpaceFlow;
+  document.getElementById("doExport").onclick = exportBackup;
+  document.getElementById("doImport").onclick = function(){ document.getElementById("backupIn").click(); };
+  updateUsage();
+}
+function updateUsage(){
+  var el = document.getElementById("usage");
+  if (!el || !navigator.storage || !navigator.storage.estimate) return;
+  navigator.storage.estimate().then(function(est){
+    if (!el.isConnected) return;
+    var base = notes.length + (notes.length === 1 ? " note" : " notes") + " \u00b7 " +
+               spaces.length + (spaces.length === 1 ? " space" : " spaces");
+    if (est && est.usage) base += " \u00b7 " + bytes(est.usage) + " used";
+    el.textContent = base;
+  }).catch(function(){});
+}
+function render(){
+  setBar();
+  Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function(b){
+    b.classList.toggle("on", b.getAttribute("data-tab") === state.tab);
+  });
+  if (state.tab === "spaces") renderSpaces(); else renderList();
+}
+function setTab(tab){
+  state.tab = tab;
+  if (tab === "spaces") state.spaceId = null;
+  render();
+}
 
 /* ---------------- editor ---------------- */
+function currentNote(){
+  for (var i = 0; i < notes.length; i++) if (notes[i].id === state.current) return notes[i];
+  return null;
+}
 function newNote(){
-  var n = { id: uid(), title: "", body: "", pinned: false, created: Date.now(), updated: Date.now() };
+  var n = normNote({ id: uid(), title: "", body: "", pinned: false, created: Date.now(), updated: Date.now(), spaceId: state.spaceId || null });
   notes.unshift(n);
-  persist(n);
+  saveNote(n);
   openNote(n.id, true);
 }
 function openNote(id, fresh){
-  var n = notes.filter(function(x){ return x.id === id; })[0];
+  var n = null;
+  for (var i = 0; i < notes.length; i++) if (notes[i].id === id) n = notes[i];
   if (!n) return;
   state.current = id;
   document.getElementById("title").value = n.title || "";
@@ -432,15 +660,18 @@ function openNote(id, fresh){
   document.getElementById("btnPin").style.color = n.pinned ? "#fff" : "";
   document.getElementById("state").textContent = "Saved";
   document.getElementById("editor").classList.add("on");
-  autosize();
   document.getElementById("tabs").classList.add("hide");
   document.getElementById("app").style.visibility = "hidden";
+  renderMeta();
+  renderAtts();
+  autosize();
   countWords();
-  if (fresh) setTimeout(function(){ document.getElementById("title").focus(); }, 80);
+  if (fresh) setTimeout(function(){ document.getElementById("title").focus(); }, 90);
 }
 function closeEditor(){
   flush();
   stopMic();
+  clearUrls();
   document.getElementById("editor").classList.remove("on");
   document.getElementById("tabs").classList.remove("hide");
   document.getElementById("app").style.visibility = "";
@@ -448,8 +679,220 @@ function closeEditor(){
   sortNotes();
   render();
 }
-function currentNote(){
-  return notes.filter(function(x){ return x.id === state.current; })[0] || null;
+function renderMeta(){
+  var n = currentNote();
+  if (!n) return;
+  var el = document.getElementById("meta");
+  var html = "";
+  var sp = spaceOf(n);
+  html += '<button class="chipbtn' + (sp ? "" : " add") + '" id="pickSpace"><span>' + esc(sp ? sp.name : "+ space") + '</span></button>';
+  tagsOf(n).forEach(function(t){
+    html += '<button class="chipbtn" data-tag="' + esc(t) + '"><span>#' + esc(t) + '</span><span class="x">\u00d7</span></button>';
+  });
+  html += '<button class="chipbtn add" id="addTag"><span>+ tag</span></button>';
+  el.innerHTML = html;
+  document.getElementById("pickSpace").onclick = openSpaceSheet;
+  document.getElementById("addTag").onclick = startTagInput;
+  Array.prototype.forEach.call(el.querySelectorAll("[data-tag]"), function(b){
+    b.onclick = function(){ removeTag(b.getAttribute("data-tag")); };
+  });
+}
+function startTagInput(){
+  var n = currentNote();
+  if (!n) return;
+  var el = document.getElementById("meta");
+  var addBtn = document.getElementById("addTag");
+  if (!addBtn) return;
+  var inp = document.createElement("input");
+  inp.id = "tagIn"; inp.type = "text"; inp.placeholder = "tag"; inp.autocomplete = "off";
+  inp.setAttribute("autocapitalize", "none");
+  addBtn.replaceWith(inp);
+  inp.focus();
+  function commit(){
+    var v = inp.value.trim().replace(/^#/, "").replace(/\s+/g, "-").toLowerCase().slice(0, 24);
+    if (v && tagsOf(n).indexOf(v) < 0){ n.tags = tagsOf(n).concat([v]); n.updated = Date.now(); saveNote(n); }
+    renderMeta();
+  }
+  inp.onkeydown = function(e){
+    if (e.key === "Enter" || e.key === ","){ e.preventDefault(); commit(); }
+    if (e.key === "Escape"){ e.preventDefault(); renderMeta(); }
+  };
+  inp.onblur = commit;
+}
+function removeTag(t){
+  var n = currentNote();
+  if (!n) return;
+  n.tags = tagsOf(n).filter(function(x){ return x !== t; });
+  n.updated = Date.now();
+  saveNote(n);
+  renderMeta();
+}
+function openSpaceSheet(){
+  var n = currentNote();
+  if (!n) return;
+  var html = '<div class="sheettitle">Space</div>';
+  html += '<button class="sheetrow' + (!n.spaceId ? " sel" : "") + '" data-sp=""><span>No space</span>' + (!n.spaceId ? '<span class="c">\u2713</span>' : '') + '</button>';
+  spaces.forEach(function(s){
+    html += '<button class="sheetrow' + (n.spaceId === s.id ? " sel" : "") + '" data-sp="' + s.id + '"><span>' + esc(s.name) + '</span>' +
+            (n.spaceId === s.id ? '<span class="c">\u2713</span>' : '') + '</button>';
+  });
+  html += '<button class="sheetrow" id="sheetNewSpace"><span style="color:#8A8A8A">New space</span><span class="c">+</span></button>';
+  showSheet(html);
+  Array.prototype.forEach.call(document.querySelectorAll("#sheetPanel [data-sp]"), function(b){
+    b.onclick = function(){
+      n.spaceId = b.getAttribute("data-sp") || null;
+      n.updated = Date.now();
+      saveNote(n);
+      hideSheet();
+      renderMeta();
+    };
+  });
+  document.getElementById("sheetNewSpace").onclick = function(){ hideSheet(); newSpaceFlow(function(s){ n.spaceId = s.id; n.updated = Date.now(); saveNote(n); renderMeta(); }); };
+}
+function newSpaceFlow(then){
+  var html = '<div class="sheettitle">New space</div>' +
+    '<div style="padding:6px 20px 16px"><input id="spaceName" placeholder="Name" autocomplete="off" ' +
+    'style="font-size:16px;border:1px solid var(--line-2);border-radius:8px;padding:12px 14px"></div>' +
+    '<button class="sheetrow" id="spaceCreate"><span>Create</span></button>' +
+    '<button class="sheetrow" id="spaceCancel"><span style="color:#8A8A8A">Cancel</span></button>';
+  showSheet(html);
+  var inp = document.getElementById("spaceName");
+  inp.focus();
+  function create(){
+    var name = inp.value.trim().slice(0, 40);
+    if (!name){ inp.focus(); return; }
+    var s = { id: uid(), name: name, created: Date.now() };
+    spaces.push(s);
+    saveSpace(s);
+    hideSheet();
+    render();
+    if (then) then(s);
+    else note("Space created");
+  }
+  document.getElementById("spaceCreate").onclick = create;
+  inp.onkeydown = function(e){ if (e.key === "Enter"){ e.preventDefault(); create(); } };
+  document.getElementById("spaceCancel").onclick = function(){ hideSheet(); if (!then) render(); };
+}
+function showSheet(html){
+  document.getElementById("sheetPanel").innerHTML = html;
+  document.getElementById("sheet").classList.add("on");
+}
+function hideSheet(){ document.getElementById("sheet").classList.remove("on"); }
+
+/* ---------------- attachments ---------------- */
+function addFiles(files){
+  var n = currentNote();
+  if (!n || !files || !files.length) return;
+  if (useLS){ note("This browser cannot store files. Text still saves."); return; }
+  var list = Array.prototype.slice.call(files);
+  var done = 0, failed = 0;
+  note(list.length === 1 ? "Adding " + list[0].name + "\u2026" : "Adding " + list.length + " files\u2026");
+  (function next(){
+    if (!list.length){
+      document.getElementById("state").textContent = "Saved";
+      renderAtts();
+      if (failed) note(failed + " file" + (failed === 1 ? "" : "s") + " could not be added");
+      else note(done + " file" + (done === 1 ? "" : "s") + " added");
+      return;
+    }
+    var f = list.shift();
+    var rec = { id: uid(), name: f.name || "file", type: f.type || "", size: f.size || 0, blob: f };
+    putBlob(rec).then(function(){
+      n.attachments = attsOf(n).concat([{ id: rec.id, name: rec.name, type: rec.type, size: rec.size, added: Date.now() }]);
+      n.updated = Date.now();
+      return saveNote(n);
+    }).then(function(){ done++; next(); })
+      .catch(function(){ failed++; next(); });
+  })();
+}
+function fileIcon(type){
+  return '<svg class="ic"><use href="#i-file"/></svg>';
+}
+function renderAtts(){
+  var n = currentNote();
+  var el = document.getElementById("atts");
+  if (!n || !el) return;
+  var atts = attsOf(n);
+  if (!atts.length){ el.innerHTML = ""; return; }
+  var imgs = atts.filter(function(a){ return /^image\//.test(a.type || ""); });
+  var others = atts.filter(function(a){ return !/^image\//.test(a.type || ""); });
+  var html = "";
+  if (imgs.length){
+    html += '<div class="attgrid">' + imgs.map(function(a){
+      return '<div class="thumb" data-open="' + a.id + '">' +
+        '<img data-img="' + a.id + '" alt="">' +
+        '<button class="rm" data-rm="' + a.id + '" aria-label="Remove"><svg><use href="#i-close"/></svg></button>' +
+      '</div>';
+    }).join("") + '</div>';
+  }
+  others.forEach(function(a){
+    html += '<div class="file">' +
+      '<span data-open="' + a.id + '" style="display:flex;align-items:center;gap:10px;flex:1;min-width:0">' +
+        fileIcon(a.type) + '<span class="nm">' + esc(a.name) + '</span></span>' +
+      '<span class="sz">' + bytes(a.size || 0) + '</span>' +
+      '<button class="rm" data-rm="' + a.id + '" aria-label="Remove"><svg><use href="#i-close"/></svg></button>' +
+    '</div>';
+  });
+  el.innerHTML = html;
+  imgs.forEach(function(a){
+    getBlob(a.id).then(function(rec){
+      if (!rec || !rec.blob) return;
+      var img = el.querySelector('[data-img="' + a.id + '"]');
+      if (!img) return;
+      var u = URL.createObjectURL(rec.blob);
+      urlCache.push(u);
+      img.src = u;
+    });
+  });
+  Array.prototype.forEach.call(el.querySelectorAll("[data-open]"), function(b){
+    b.onclick = function(e){ e.stopPropagation(); openAtt(b.getAttribute("data-open")); };
+  });
+  Array.prototype.forEach.call(el.querySelectorAll("[data-rm]"), function(b){
+    b.onclick = function(e){ e.stopPropagation(); removeAtt(b.getAttribute("data-rm")); };
+  });
+}
+function openAtt(id){
+  var n = currentNote();
+  if (!n) return;
+  var meta = attsOf(n).filter(function(a){ return a.id === id; })[0];
+  if (!meta) return;
+  getBlob(id).then(function(rec){
+    if (!rec || !rec.blob){ note("That file is no longer on this device"); return; }
+    var u = URL.createObjectURL(rec.blob);
+    var viewable = /^image\//.test(meta.type) || /^video\//.test(meta.type) || /^audio\//.test(meta.type) || meta.type === "application/pdf";
+    if (viewable){
+      var w = window.open(u, "_blank");
+      if (!w) note("Allow pop-ups for this site to open files");
+      setTimeout(function(){ URL.revokeObjectURL(u); }, 60000);
+    } else {
+      var a = document.createElement("a");
+      a.href = u; a.download = meta.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(u); }, 20000);
+    }
+  });
+}
+function removeAtt(id){
+  var n = currentNote();
+  if (!n) return;
+  n.attachments = attsOf(n).filter(function(a){ return a.id !== id; });
+  n.updated = Date.now();
+  saveNote(n);
+  dropBlob(id);
+  renderAtts();
+}
+
+/* ---------------- save ---------------- */
+function autosize(){
+  var b = document.getElementById("body");
+  if (!b) return;
+  b.style.height = "auto";
+  b.style.height = Math.max(110, b.scrollHeight) + "px";
+}
+function countWords(){
+  var t = document.getElementById("body").value.trim();
+  var w = t ? t.split(/\s+/).length : 0;
+  document.getElementById("words").textContent = w ? w + (w === 1 ? " word" : " words") : "";
 }
 function touch(){
   var n = currentNote();
@@ -457,7 +900,7 @@ function touch(){
   n.title = document.getElementById("title").value;
   n.body = document.getElementById("body").value;
   n.updated = Date.now();
-  document.getElementById("state").textContent = "Saving…";
+  document.getElementById("state").textContent = "Saving\u2026";
   clearTimeout(saveTimer);
   saveTimer = setTimeout(flush, 350);
   autosize();
@@ -467,21 +910,10 @@ function flush(){
   clearTimeout(saveTimer);
   var n = currentNote();
   if (!n) return;
-  persist(n).then(function(){
+  saveNote(n).then(function(){
     var s = document.getElementById("state");
     if (s) s.textContent = "Saved";
   });
-}
-function autosize(){
-  var b = document.getElementById("body");
-  if (!b) return;
-  b.style.height = "auto";
-  b.style.height = Math.max(140, b.scrollHeight) + "px";
-}
-function countWords(){
-  var t = document.getElementById("body").value.trim();
-  var w = t ? t.split(/\s+/).length : 0;
-  document.getElementById("words").textContent = w ? w + (w === 1 ? " word" : " words") : "";
 }
 
 /* ---------------- search ---------------- */
@@ -490,47 +922,46 @@ function toggleSearch(on){
   var brand = document.getElementById("barBrand");
   var mark = document.getElementById("barMark");
   var bs = document.getElementById("btnSearch");
+  var cs = document.getElementById("clearSpace");
   if (on){
-    wrap.classList.add("on"); brand.style.display = "none"; mark.style.display = "none"; bs.style.display = "none";
+    wrap.classList.add("on"); brand.style.display = "none"; mark.style.display = "none";
+    bs.style.display = "none"; cs.style.display = "none";
     document.getElementById("q").value = state.q;
     setTimeout(function(){ document.getElementById("q").focus(); }, 60);
   } else {
-    wrap.classList.remove("on"); brand.style.display = ""; mark.style.display = ""; bs.style.display = "";
-    state.q = ""; document.getElementById("q").value = ""; render();
+    wrap.classList.remove("on"); brand.style.display = ""; mark.style.display = "";
+    bs.style.display = ""; cs.style.display = "";
+    state.q = ""; document.getElementById("q").value = "";
+    if (state.tab === "spaces") setTab("all"); else render();
   }
 }
 
 /* ---------------- voice typing ---------------- */
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 var rec = null, listening = false, insertAt = null, restartGuard = 0;
-
 function micSupported(){ return !!SR; }
-
 function startMic(){
   if (!micSupported()){ note("This browser has no speech recognition. Chrome on Android does."); return; }
-  if (listening) { stopMic(); return; }
+  if (listening){ stopMic(); return; }
   var body = document.getElementById("body");
   insertAt = (document.activeElement === body) ? body.selectionStart : body.value.length;
-
   rec = new SR();
   rec.lang = "en-IN";
   rec.continuous = true;
   rec.interimResults = true;
   rec.maxAlternatives = 1;
-
   rec.onstart = function(){
     listening = true; restartGuard = 0;
     document.getElementById("btnMic").classList.add("on");
     document.getElementById("state").textContent = "Listening";
     document.getElementById("interim").classList.add("on");
-    document.getElementById("interim").textContent = "…";
+    document.getElementById("interim").textContent = "\u2026";
   };
   rec.onresult = function(ev){
     var finalText = "", interimText = "";
     for (var i = ev.resultIndex; i < ev.results.length; i++){
       var r = ev.results[i];
-      if (r.isFinal) finalText += r[0].transcript;
-      else interimText += r[0].transcript;
+      if (r.isFinal) finalText += r[0].transcript; else interimText += r[0].transcript;
     }
     if (finalText) insertText(finalText);
     var it = document.getElementById("interim");
@@ -540,27 +971,19 @@ function startMic(){
     var e = ev.error;
     if (e === "no-speech" || e === "aborted") return;
     if (e === "not-allowed" || e === "service-not-allowed"){
-      stopMic();
-      note("Microphone blocked. Allow the mic for this page in Chrome, then try again.");
+      stopMic(); note("Microphone blocked. Allow the mic for this site in Chrome, then try again.");
     } else if (e === "network"){
-      stopMic();
-      note("Voice typing needs a connection for the phone's speech service.");
+      stopMic(); note("Voice typing needs a connection for the phone's speech service.");
     } else {
-      stopMic();
-      note("Voice typing stopped (" + e + ").");
+      stopMic(); note("Voice typing stopped (" + e + ").");
     }
   };
   rec.onend = function(){
-    if (listening && restartGuard < 12){
-      restartGuard++;
-      try { rec.start(); return; } catch(e){}
-    }
+    if (listening && restartGuard < 12){ restartGuard++; try { rec.start(); return; } catch(e){} }
     stopMic();
   };
-  try { rec.start(); }
-  catch(e){ note("Could not start the microphone: " + e.message); }
+  try { rec.start(); } catch(e){ note("Could not start the microphone: " + e.message); }
 }
-
 function stopMic(){
   listening = false;
   document.getElementById("btnMic").classList.remove("on");
@@ -570,7 +993,6 @@ function stopMic(){
   if (s && s.textContent === "Listening") s.textContent = "Saved";
   if (rec){ try { rec.stop(); } catch(e){} rec = null; }
 }
-
 function insertText(raw){
   var body = document.getElementById("body");
   var text = raw.replace(/\s+/g, " ").trim();
@@ -578,14 +1000,107 @@ function insertText(raw){
   var v = body.value;
   var at = (insertAt == null || insertAt > v.length) ? v.length : insertAt;
   var before = v.slice(0, at), after = v.slice(at);
-  var needBefore = before.length && !/\s$/.test(before);
-  var add = (needBefore ? " " : "") + text;
+  var add = (before.length && !/\s$/.test(before) ? " " : "") + text;
   if (!after && !/[.!?]$/.test(text)) add += " ";
   body.value = before + add + after;
   insertAt = (before + add).length;
   body.selectionStart = body.selectionEnd = insertAt;
   touch();
-  body.scrollIntoView({ block: "nearest" });
+}
+
+/* ---------------- backup ---------------- */
+var BLOB_CAP = 60 * 1024 * 1024;
+function blobToB64(blob){
+  return new Promise(function(res, rej){
+    var r = new FileReader();
+    r.onload = function(){ var s = String(r.result); res(s.slice(s.indexOf(",") + 1)); };
+    r.onerror = function(){ rej(r.error); };
+    r.readAsDataURL(blob);
+  });
+}
+function exportBackup(){
+  var total = 0;
+  notes.forEach(function(n){ attsOf(n).forEach(function(a){ total += a.size || 0; }); });
+  var withFiles = total <= BLOB_CAP && !useLS;
+  var payload = { app: "asterisk", version: 2, exportedAt: new Date().toISOString(),
+                  spaces: spaces, notes: notes, files: [], filesIncluded: withFiles };
+  note(withFiles ? "Preparing backup\u2026" : "Preparing backup (text only)\u2026");
+  var jobs = [];
+  if (withFiles){
+    notes.forEach(function(n){
+      attsOf(n).forEach(function(a){
+        jobs.push(getBlob(a.id).then(function(rec){
+          if (!rec || !rec.blob) return null;
+          return blobToB64(rec.blob).then(function(b64){
+            payload.files.push({ id: a.id, name: rec.name, type: rec.type, size: rec.size, data: b64 });
+          });
+        }));
+      });
+    });
+  }
+  Promise.all(jobs).then(function(){
+    var text = JSON.stringify(payload);
+    var blob = new Blob([text], { type: "application/json" });
+    var u = URL.createObjectURL(blob);
+    var d = new Date();
+    var name = "asterisk-" + d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + ".json";
+    var a = document.createElement("a");
+    a.href = u; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(u); }, 20000);
+    note(withFiles ? "Backup saved \u00b7 " + notes.length + " notes with files"
+                   : "Backup saved \u00b7 text only (files over " + bytes(BLOB_CAP) + " stay on the phone)");
+  }).catch(function(){ note("Backup failed"); });
+}
+function importBackup(file){
+  if (!file) return;
+  var r = new FileReader();
+  r.onload = function(){
+    var data;
+    try { data = JSON.parse(String(r.result)); } catch(e){ note("That file is not an Asterisk backup"); return; }
+    if (!data || data.app !== "asterisk" || !Array.isArray(data.notes)){ note("That file is not an Asterisk backup"); return; }
+    var count = data.notes.length;
+    var spCount = Array.isArray(data.spaces) ? data.spaces.length : 0;
+    var fCount = Array.isArray(data.files) ? data.files.length : 0;
+    showSheet('<div class="sheettitle">Restore backup</div>' +
+      '<div style="padding:4px 20px 14px;font-size:13px;color:#8A8A8A;line-height:1.6">' +
+        count + (count === 1 ? " note" : " notes") + ", " + spCount + (spCount === 1 ? " space" : " spaces") +
+        (fCount ? ", " + fCount + (fCount === 1 ? " file" : " files") : "") +
+        '. This replaces everything currently on this phone.</div>' +
+      '<button class="sheetrow" id="importGo"><span>Replace everything</span></button>' +
+      '<button class="sheetrow" id="importCancel"><span style="color:#8A8A8A">Cancel</span></button>');
+    document.getElementById("importCancel").onclick = hideSheet;
+    document.getElementById("importGo").onclick = function(){
+      hideSheet();
+      doImport(data);
+    };
+  };
+  r.readAsText(file);
+}
+function doImport(data){
+  var run = useLS ? Promise.resolve() : Promise.all([dbClear(S_NOTES), dbClear(S_SPACES), dbClear(S_FILES)]);
+  run.then(function(){
+    var fileWrites = (data.files || []).map(function(f){
+      try {
+        var bin = atob(f.data);
+        var arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        var blob = new Blob([arr], { type: f.type || "" });
+        return putBlob({ id: f.id, name: f.name, type: f.type, size: f.size, blob: blob });
+      } catch(e){ return Promise.resolve(); }
+    });
+    return Promise.all(fileWrites);
+  }).then(function(){
+    notes = (data.notes || []).map(normNote);
+    spaces = data.spaces || [];
+    var writes = notes.map(saveNote).concat(spaces.map(saveSpace));
+    return Promise.all(writes);
+  }).then(function(){
+    sortNotes();
+    state.spaceId = null; state.tab = "all"; state.q = "";
+    render();
+    note("Restored \u00b7 " + notes.length + " notes");
+  }).catch(function(){ note("Restore failed"); });
 }
 
 /* ---------------- events ---------------- */
@@ -595,14 +1110,10 @@ function wire(){
   document.getElementById("qclose").onclick = function(){ toggleSearch(false); };
   document.getElementById("q").oninput = function(e){ state.q = e.target.value; render(); };
   document.getElementById("q").onkeydown = function(e){ if (e.key === "Escape") toggleSearch(false); };
+  document.getElementById("clearSpace").onclick = function(){ state.spaceId = null; setBar(); render(); };
 
   Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function(b){
-    b.onclick = function(){
-      state.filter = b.getAttribute("data-filter");
-      Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function(x){ x.classList.remove("on"); });
-      b.classList.add("on");
-      render();
-    };
+    b.onclick = function(){ setTab(b.getAttribute("data-tab")); };
   });
 
   document.getElementById("btnBack").onclick = closeEditor;
@@ -611,74 +1122,89 @@ function wire(){
   document.getElementById("body").onclick = function(){ if (listening) insertAt = this.selectionStart; };
   document.getElementById("body").onkeyup = function(){ if (listening) insertAt = this.selectionStart; };
 
+  document.getElementById("btnAtt").onclick = function(){ document.getElementById("fileIn").click(); };
+  document.getElementById("fileIn").onchange = function(e){
+    addFiles(e.target.files);
+    e.target.value = "";
+  };
+  document.getElementById("backupIn").onchange = function(e){
+    importBackup(e.target.files && e.target.files[0]);
+    e.target.value = "";
+  };
+
   document.getElementById("btnPin").onclick = function(){
     var n = currentNote(); if (!n) return;
     n.pinned = !n.pinned;
     this.style.color = n.pinned ? "#fff" : "";
     n.updated = Date.now();
-    persist(n);
+    saveNote(n);
     note(n.pinned ? "Pinned" : "Unpinned");
   };
-
   document.getElementById("btnDel").onclick = function(){
     var n = currentNote(); if (!n) return;
+    var atts = attsOf(n).slice();
     lastDeleted = { note: n, index: notes.indexOf(n) };
     notes = notes.filter(function(x){ return x.id !== n.id; });
-    forget(n.id);
+    dropNote(n.id);
+    atts.forEach(function(a){ dropBlob(a.id); });
     closeEditor();
     note("Note deleted", "Undo", function(){
       if (!lastDeleted) return;
       notes.splice(lastDeleted.index, 0, lastDeleted.note);
-      persist(lastDeleted.note);
+      saveNote(lastDeleted.note);
       lastDeleted = null;
       sortNotes(); render();
     });
   };
-
   document.getElementById("btnMic").onclick = startMic;
 
-  document.addEventListener("visibilitychange", function(){
-    if (document.visibilityState === "hidden") flush();
-  });
-  window.addEventListener("resize", autosize);
+  document.getElementById("sheet").onclick = function(e){ if (e.target.id === "sheet") hideSheet(); };
+
+  document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "hidden") flush(); });
   window.addEventListener("pagehide", flush);
+  window.addEventListener("resize", autosize);
   window.addEventListener("beforeunload", flush);
 
   document.addEventListener("keydown", function(e){
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "n"){ e.preventDefault(); newNote(); }
-    if (e.key === "Escape" && document.getElementById("editor").classList.contains("on")) closeEditor();
+    if (e.key === "Escape"){
+      if (document.getElementById("sheet").classList.contains("on")){ hideSheet(); return; }
+      if (document.getElementById("editor").classList.contains("on")) closeEditor();
+    }
   });
 }
 
 /* ---------------- boot ---------------- */
-function boot(){
-  wire();
-  var start = function(){
-    var load = useLS ? Promise.resolve(lsAll()) : dbAll();
-    load.then(function(all){
-      notes = all || [];
-      sortNotes();
-      render();
-      if (navigator.storage && navigator.storage.persist){
-        try { navigator.storage.persist(); } catch(e){}
-      }
-    }).catch(function(){
-      useLS = true;
-      notes = lsAll();
-      sortNotes(); render();
-    });
-  };
-  openDB().then(function(d){
-    db = d;
-    start();
+function startApp(){
+  var load = useLS ? Promise.resolve(lsRead()) : Promise.all([dbAll(S_NOTES), dbAll(S_SPACES)]);
+  load.then(function(r){
+    if (useLS){ notes = r.notes || []; spaces = r.spaces || []; }
+    else { notes = r[0] || []; spaces = r[1] || []; }
+    notes = notes.map(normNote);
+    sortNotes();
+    render();
+    if (navigator.storage && navigator.storage.persist){ try { navigator.storage.persist(); } catch(e){} }
   }).catch(function(){
     useLS = true;
-    if (!window.indexedDB) note("This browser can't store notes. Open the file in Chrome.");
-    start();
+    var o = lsRead();
+    notes = (o.notes || []).map(normNote); spaces = o.spaces || [];
+    sortNotes(); render();
+  });
+}
+function boot(){
+  wire();
+  openDB().then(function(d){ db = d; startApp(); })
+  .catch(function(){
+    useLS = true;
+    if (!window.indexedDB) note("This browser can't store notes. Open the app in Chrome.");
+    startApp();
   });
   if (!micSupported()){
     document.getElementById("btnMic").disabled = true;
     document.getElementById("btnMic").setAttribute("title", "No speech recognition in this browser");
+  }
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")){
+    navigator.serviceWorker.register("sw.js").catch(function(){});
   }
 }
 boot();
