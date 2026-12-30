@@ -216,6 +216,39 @@
   .toast b{font-weight:500;color:var(--text)}
   .toast button{color:#fff;font-size:12.5px;font-weight:600;letter-spacing:.02em}
 
+  /* lock + setup */
+  #lock{
+    position:fixed;inset:0;background:var(--bg);z-index:60;
+    display:none;flex-direction:column;align-items:center;justify-content:center;
+    padding:32px var(--pad) calc(32px + env(safe-area-inset-bottom));
+  }
+  #lock.on{display:flex}
+  #lock .mark{width:34px;height:34px;color:#fff;margin-bottom:16px}
+  #lock h1{font-size:19px;font-weight:600;letter-spacing:-.2px;margin-bottom:6px}
+  #lock .sub{font-size:12.5px;color:var(--faint);text-align:center;max-width:280px;line-height:1.6;margin-bottom:26px}
+  .pinwrap{width:100%;max-width:280px;display:flex;flex-direction:column;gap:10px}
+  .pin{
+    font-size:22px;letter-spacing:.42em;text-align:center;color:var(--text);
+    border:1px solid var(--line-2);border-radius:10px;padding:14px 12px;
+    -webkit-text-security:disc;
+  }
+  .pin::placeholder{letter-spacing:0;color:#3C3C3C;font-size:14px}
+  .pin.bad{border-color:#7A3B3B}
+  .pinbtn{
+    margin-top:6px;width:100%;max-width:280px;text-align:center;
+    border:1px solid var(--line-2);border-radius:10px;padding:14px;
+    font-size:14px;color:var(--text);letter-spacing:.02em;
+  }
+  .pinbtn:active{background:rgba(255,255,255,.05)}
+  .pinbtn[disabled]{opacity:.45}
+  .pinhint{font-size:11.5px;color:var(--faint);text-align:center;max-width:280px;line-height:1.6;margin-top:16px}
+  .pinerr{font-size:12px;color:#C98A8A;text-align:center;height:16px;margin-top:10px}
+  .warn{
+    border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:12px 14px;
+    font-size:12px;color:#B9B9B9;line-height:1.6;max-width:300px;margin-bottom:22px;
+  }
+  .warn b{color:#EDEDED;font-weight:600}
+
   /* sheet */
   .sheet{position:fixed;inset:0;background:rgba(0,0,0,.62);display:none;z-index:40;align-items:flex-end}
   .sheet.on{display:flex}
@@ -332,6 +365,25 @@
   </div>
 </section>
 
+<div id="lock">
+  <svg class="mark"><use href="#i-mark"/></svg>
+  <h1 id="lockTitle">Asterisk</h1>
+  <p class="sub" id="lockSub">Enter your PIN to open your notes.</p>
+  <div class="warn" id="setupWarn" hidden>
+    <b>Write your PIN down somewhere safe.</b> The notes are encrypted with it. If you forget it,
+    nothing can open them again, not even a backup. Export a backup once you are in.
+  </div>
+  <div class="pinwrap">
+    <input class="pin" id="pin1" type="password" inputmode="numeric" autocomplete="off"
+           placeholder="PIN" maxlength="12" autocapitalize="off" spellcheck="false">
+    <input class="pin" id="pin2" type="password" inputmode="numeric" autocomplete="off"
+           placeholder="Confirm PIN" maxlength="12" autocapitalize="off" spellcheck="false" hidden>
+  </div>
+  <div class="pinerr" id="pinErr"></div>
+  <button class="pinbtn" id="pinGo">Unlock</button>
+  <p class="pinhint" id="pinHint">Forgot the PIN? The notes cannot be recovered without it.</p>
+</div>
+
 <div class="sheet" id="sheet"><div class="sheetpanel" id="sheetPanel"></div></div>
 <input type="file" id="fileIn" multiple>
 <input type="file" id="backupIn" accept="application/json,.json">
@@ -340,8 +392,8 @@
 "use strict";
 /* Asterisk - notes that stay on this device. No account, no server, no uploads. */
 
-var DB_NAME = "asterisk", DB_VER = 2;
-var S_NOTES = "notes", S_SPACES = "spaces", S_FILES = "files";
+var DB_NAME = "asterisk", DB_VER = 3;
+var S_NOTES = "notes", S_SPACES = "spaces", S_FILES = "files", S_META = "meta";
 var db = null, useLS = false, LS_KEY = "asterisk.notes.v2";
 var notes = [], spaces = [];
 var state = { view: "list", tab: "all", q: "", spaceId: null, current: null };
@@ -359,6 +411,7 @@ function openDB(){
       if (!d.objectStoreNames.contains(S_NOTES)) d.createObjectStore(S_NOTES, { keyPath: "id" });
       if (!d.objectStoreNames.contains(S_SPACES)) d.createObjectStore(S_SPACES, { keyPath: "id" });
       if (!d.objectStoreNames.contains(S_FILES)) d.createObjectStore(S_FILES, { keyPath: "id" });
+      if (!d.objectStoreNames.contains(S_META)) d.createObjectStore(S_META, { keyPath: "id" });
     };
     req.onsuccess = function(){ res(req.result); };
     req.onerror = function(){ rej(req.error || new Error("idb error")); };
@@ -425,33 +478,53 @@ function lsWrite(){
 }
 
 function saveNote(n){
-  if (useLS){ lsWrite(); return Promise.resolve(); }
-  return dbPut(S_NOTES, n).catch(function(){ useLS = true; lsWrite(); });
+  if (!sessionKey) return Promise.resolve();
+  return sealJSON(sessionKey, n).then(function(rec){
+    rec.id = n.id;
+    return dbPut(S_NOTES, rec);
+  });
 }
-function dropNote(id){
-  if (useLS){ lsWrite(); return Promise.resolve(); }
-  return dbDel(S_NOTES, id).catch(function(){ useLS = true; lsWrite(); });
-}
+function dropNote(id){ return dbDel(S_NOTES, id).catch(function(){}); }
 function saveSpace(s){
-  if (useLS){ lsWrite(); return Promise.resolve(); }
-  return dbPut(S_SPACES, s).catch(function(){ useLS = true; lsWrite(); });
+  if (!sessionKey) return Promise.resolve();
+  return sealJSON(sessionKey, s).then(function(rec){
+    rec.id = s.id;
+    return dbPut(S_SPACES, rec);
+  });
 }
-function dropSpace(id){
-  if (useLS){ lsWrite(); return Promise.resolve(); }
-  return dbDel(S_SPACES, id).catch(function(){ useLS = true; lsWrite(); });
-}
+function dropSpace(id){ return dbDel(S_SPACES, id).catch(function(){}); }
+
+/* files are encrypted in 2 MB chunks so a large video never has to sit in memory whole */
 function putBlob(rec){
-  if (useLS) return Promise.reject(new Error("no blob storage"));
-  return dbPut(S_FILES, rec);
+  if (!sessionKey) return Promise.reject(new Error("locked"));
+  var blob = rec.blob || null;
+  if (!blob) return Promise.reject(new Error("no file"));
+  var chunks = [], offset = 0;
+  function step(){
+    if (offset >= blob.size) return dbPut(S_FILES, { id: rec.id, chunks: chunks });
+    var part = blob.slice(offset, Math.min(offset + CHUNK, blob.size));
+    offset += CHUNK;
+    return part.arrayBuffer().then(function(buf){
+      return seal(sessionKey, new Uint8Array(buf)).then(function(c){ chunks.push(c); return step(); });
+    });
+  }
+  return step();
 }
 function getBlob(id){
-  if (useLS) return Promise.resolve(null);
-  return dbGet(S_FILES, id).catch(function(){ return null; });
+  return dbGet(S_FILES, id).then(function(rec){
+    if (!rec) return null;
+    if (rec.blob) return rec;
+    if (!rec.chunks || !rec.chunks.length) return null;
+    var parts = [], i = 0;
+    function step(){
+      if (i >= rec.chunks.length) return { id: id, blob: new Blob(parts) };
+      var c = rec.chunks[i++];
+      return openRec(sessionKey, c).then(function(buf){ parts.push(buf); return step(); });
+    }
+    return step();
+  }).catch(function(){ return null; });
 }
-function dropBlob(id){
-  if (useLS) return Promise.resolve();
-  return dbDel(S_FILES, id).catch(function(){});
-}
+function dropBlob(id){ return dbDel(S_FILES, id).catch(function(){}); }
 
 /* ---------------- helpers ---------------- */
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -568,6 +641,70 @@ function clearUrls(){
   urlCache = [];
 }
 
+/* ---------------- encryption at rest ----------------
+   The PIN is never the key that touches the notes. PBKDF2 turns the PIN into a
+   key-encryption key, and that only wraps a random 256-bit master key. Changing
+   the PIN re-wraps the master key and leaves every record exactly as it was, so
+   no ciphertext is ever left behind under the old PIN. */
+var KDF_ITER = 600000;
+var sessionKey = null;
+var meta = null;
+var CHUNK = 2 * 1024 * 1024;
+
+function b64(buf){
+  var b = new Uint8Array(buf), s = "";
+  for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+  return btoa(s);
+}
+function unb64(str){
+  var s = atob(str), a = new Uint8Array(s.length);
+  for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+  return a;
+}
+function rnd(n){ var a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
+function te(){ return new TextEncoder(); }
+function td(){ return new TextDecoder(); }
+
+function deriveKEK(pin, saltB64, iterations){
+  return crypto.subtle.importKey("raw", te().encode(pin), "PBKDF2", false, ["deriveKey"])
+    .then(function(base){
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: unb64(saltB64), iterations: iterations, hash: "SHA-256" },
+        base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    });
+}
+function seal(key, bytes){
+  var iv = rnd(12);
+  return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, bytes)
+    .then(function(ct){ return { iv: b64(iv), ct: b64(ct) }; });
+}
+function openRec(key, rec){
+  return crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(rec.iv) }, key, unb64(rec.ct));
+}
+function sealJSON(key, obj){
+  return seal(key, te().encode(JSON.stringify(obj)));
+}
+function openJSON(key, rec){
+  return openRec(key, rec).then(function(buf){ return JSON.parse(td().decode(buf)); });
+}
+function newMaster(){
+  return crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
+}
+function wrapMaster(kek, mk){
+  return crypto.subtle.exportKey("raw", mk).then(function(raw){ return seal(kek, raw); });
+}
+function unwrapMaster(kek, rec){
+  return openRec(kek, rec).then(function(raw){
+    return crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, true, ["encrypt", "decrypt"]);
+  });
+}
+function readMeta(){
+  return dbGet("meta", "config").catch(function(){ return null; });
+}
+function writeMeta(cfg){
+  return dbPut("meta", cfg).then(function(){ meta = cfg; });
+}
+
 /* ---------------- render: list + spaces ---------------- */
 function setBar(){
   var brand = document.getElementById("barBrand");
@@ -647,6 +784,10 @@ function renderSpaces(){
     '<button class="row" id="doExport"><div class="txt"><h3>Export backup</h3><p>One file with every note, space and tag</p></div></button>' +
     '<button class="row" id="doImport"><div class="txt"><h3>Restore from backup</h3><p>Replaces what is on this phone</p></div></button>' +
   '</div>';
+  html += '<div class="sect">Lock</div><div class="rows">' +
+    '<button class="row" id="doChangePin"><div class="txt"><h3>Change PIN</h3><p>The notes stay encrypted, nothing is rewritten</p></div></button>' +
+    '<button class="row" id="doLock"><div class="txt"><h3>Lock now</h3><p>Closes the notes until the PIN is entered</p></div></button>' +
+  '</div>';
   html += '<div class="sect">On this device</div><div class="rows">' +
     '<div class="row" style="border-bottom:none"><div class="txt"><h3 style="font-size:12.5px;color:#8A8A8A" id="usage">' +
     notes.length + (notes.length === 1 ? " note" : " notes") + " \u00b7 " + spaces.length + (spaces.length === 1 ? " space" : " spaces") +
@@ -657,6 +798,8 @@ function renderSpaces(){
   });
   document.getElementById("newSpace").onclick = function(){ newSpaceFlow(); };
   document.getElementById("doExport").onclick = exportBackup;
+  document.getElementById("doLock").onclick = lockNow;
+  document.getElementById("doChangePin").onclick = changePinFlow;
   document.getElementById("doImport").onclick = function(){ document.getElementById("backupIn").click(); };
   updateUsage();
 }
@@ -1004,6 +1147,7 @@ function toggleSearch(on){
 }
 
 /* ---------------- voice typing ---------------- */
+var NATIVE = false; /* the Android app swaps this for a real check */
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 var rec = null, listening = false, insertAt = null, restartGuard = 0;
 function micSupported(){ return !!SR; }
@@ -1086,37 +1230,30 @@ function blobToB64(blob){
   });
 }
 function exportBackup(){
-  var total = 0;
-  notes.forEach(function(n){ attsOf(n).forEach(function(a){ total += a.size || 0; }); });
-  var withFiles = total <= BLOB_CAP && !useLS;
-  var payload = { app: "asterisk", version: 3, exportedAt: new Date().toISOString(),
-                  spaces: spaces, notes: notes, files: [], filesIncluded: withFiles };
-  note(withFiles ? "Preparing backup\u2026" : "Preparing backup (text only)\u2026");
-  var jobs = [];
-  if (withFiles){
-    notes.forEach(function(n){
-      attsOf(n).forEach(function(a){
-        jobs.push(getBlob(a.id).then(function(rec){
-          if (!rec || !rec.blob) return null;
-          return blobToB64(rec.blob).then(function(b64){
-            payload.files.push({ id: a.id, name: rec.name, type: rec.type, size: rec.size, data: b64 });
-          });
-        }));
-      });
-    });
-  }
-  Promise.all(jobs).then(function(){
+  var d = new Date();
+  var name = "asterisk-encrypted-" + d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + ".json";
+  note("Preparing backup\u2026");
+  Promise.all([dbAll(S_NOTES), dbAll(S_SPACES), dbAll(S_FILES)]).then(function(r){
+    var payload = {
+      app: "asterisk", version: 4, encrypted: true, exportedAt: new Date().toISOString(),
+      kdf: { salt: meta.salt, iterations: meta.iterations },
+      verifier: meta.verifier, wrapped: meta.wrapped,
+      notes: r[0] || [], spaces: r[1] || [], files: r[2] || []
+    };
     var text = JSON.stringify(payload);
-    var blob = new Blob([text], { type: "application/json" });
-    var u = URL.createObjectURL(blob);
-    var d = new Date();
-    var name = "asterisk-" + d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + ".json";
-    var a = document.createElement("a");
-    a.href = u; a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function(){ URL.revokeObjectURL(u); }, 20000);
-    note(withFiles ? "Backup saved \u00b7 " + notes.length + " notes with files"
-                   : "Backup saved \u00b7 text only (files over " + bytes(BLOB_CAP) + " stay on the phone)");
+    var fname = name;
+    if (NATIVE){
+      try { window.AsteriskNative.saveBackup(fname, text); }
+      catch(e){ note("Could not save the backup"); }
+    } else {
+      var blob = new Blob([text], { type: "application/json" });
+      var u = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = u; a.download = fname;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(u); }, 20000);
+    }
+    note("Encrypted backup \u00b7 only this app with your PIN can open it");
   }).catch(function(){ note("Backup failed"); });
 }
 function importBackup(file){
@@ -1126,40 +1263,113 @@ function importBackup(file){
     var data;
     try { data = JSON.parse(String(r.result)); } catch(e){ note("That file is not an Asterisk backup"); return; }
     if (!data || data.app !== "asterisk" || !Array.isArray(data.notes)){ note("That file is not an Asterisk backup"); return; }
-    var count = data.notes.length;
-    var spCount = Array.isArray(data.spaces) ? data.spaces.length : 0;
-    var fCount = Array.isArray(data.files) ? data.files.length : 0;
-    showSheet('<div class="sheettitle">Restore backup</div>' +
-      '<div style="padding:4px 20px 14px;font-size:13px;color:#8A8A8A;line-height:1.6">' +
-        count + (count === 1 ? " note" : " notes") + ", " + spCount + (spCount === 1 ? " space" : " spaces") +
-        (fCount ? ", " + fCount + (fCount === 1 ? " file" : " files") : "") +
-        '. This replaces everything currently on this phone.</div>' +
-      '<button class="sheetrow" id="importGo"><span>Replace everything</span></button>' +
-      '<button class="sheetrow" id="importCancel"><span style="color:#8A8A8A">Cancel</span></button>');
-    document.getElementById("importCancel").onclick = hideSheet;
-    document.getElementById("importGo").onclick = function(){
-      hideSheet();
-      doImport(data);
-    };
+    if (data.encrypted) askBackupPin(data);
+    else confirmImport(data, null);
   };
   r.readAsText(file);
 }
-function doImport(data){
-  var run = useLS ? Promise.resolve() : Promise.all([dbClear(S_NOTES), dbClear(S_SPACES), dbClear(S_FILES)]);
-  run.then(function(){
-    var fileWrites = (data.files || []).map(function(f){
-      try {
-        var bin = atob(f.data);
-        var arr = new Uint8Array(bin.length);
-        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-        var blob = new Blob([arr], { type: f.type || "" });
-        return putBlob({ id: f.id, name: f.name, type: f.type, size: f.size, blob: blob });
-      } catch(e){ return Promise.resolve(); }
+
+function askBackupPin(data){
+  showSheet('<div class="sheettitle">Backup PIN</div>' +
+    '<div style="padding:4px 20px 14px;font-size:12.5px;color:#8A8A8A;line-height:1.6">' +
+      'This backup is encrypted. Enter the PIN it was made with.</div>' +
+    '<div style="padding:0 20px 12px"><input class="pin" id="bpPin" type="password" inputmode="numeric" placeholder="PIN" maxlength="12"></div>' +
+    '<div class="pinerr" id="bpErr"></div>' +
+    '<button class="sheetrow" id="bpGo"><span>Open backup</span></button>' +
+    '<button class="sheetrow" id="bpCancel"><span style="color:#8A8A8A">Cancel</span></button>');
+  document.getElementById("bpCancel").onclick = hideSheet;
+  var inp = document.getElementById("bpPin");
+  inp.focus();
+  document.getElementById("bpGo").onclick = function(){
+    var pin = inp.value.replace(/\D/g, "");
+    var err = document.getElementById("bpErr");
+    if (!pin){ err.textContent = "Enter the PIN"; return; }
+    err.textContent = "";
+    deriveKEK(pin, data.kdf.salt, data.kdf.iterations).then(function(kek){
+      return unwrapMaster(kek, data.wrapped);
+    }).then(function(mk){
+      return decryptPayload(data, mk);
+    }).then(function(plain){
+      confirmImport(data, plain);
+    }).catch(function(){
+      err.textContent = "Wrong PIN for this backup";
     });
-    return Promise.all(fileWrites);
+  };
+}
+
+function decryptPayload(data, mk){
+  var skipped = 0;
+  function open(rec){ return openJSON(mk, rec).catch(function(){ skipped++; return null; }); }
+  var notesP = Promise.all((data.notes || []).map(open));
+  var spacesP = Promise.all((data.spaces || []).map(open));
+  var filesP = Promise.all((data.files || []).map(function(rec){
+    if (rec.chunks && rec.chunks.length){
+      var parts = [], i = 0;
+      function step(){
+        if (i >= rec.chunks.length) return { id: rec.id, blob: new Blob(parts) };
+        var c = rec.chunks[i++];
+        return openRec(mk, c).then(function(buf){ parts.push(buf); return step(); });
+      }
+      return step().catch(function(){ return null; });
+    }
+    if (rec.data){
+      try {
+        var bin = atob(rec.data);
+        var arr = new Uint8Array(bin.length);
+        for (var k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k);
+        return { id: rec.id, blob: new Blob([arr], { type: rec.type || "" }) };
+      } catch(e){ return null; }
+    }
+    return null;
+  }));
+  return Promise.all([notesP, spacesP, filesP]).then(function(r){
+    return { notes: r[0].filter(Boolean), spaces: r[1].filter(Boolean), files: r[2].filter(Boolean) };
+  });
+}
+
+function confirmImport(data, plain){
+  var n = plain ? plain.notes.length : (data.notes || []).length;
+  var sp = plain ? plain.spaces.length : (data.spaces || []).length;
+  var f = plain ? plain.files.length : (data.files || []).length;
+  showSheet('<div class="sheettitle">Restore backup</div>' +
+    '<div style="padding:4px 20px 14px;font-size:13px;color:#8A8A8A;line-height:1.6">' +
+      n + (n === 1 ? " note" : " notes") + ", " + sp + (sp === 1 ? " space" : " spaces") +
+      (f ? ", " + f + (f === 1 ? " file" : " files") : "") +
+      '. This replaces everything currently on this phone.</div>' +
+    '<button class="sheetrow" id="importGo"><span>Replace everything</span></button>' +
+    '<button class="sheetrow" id="importCancel"><span style="color:#8A8A8A">Cancel</span></button>');
+  document.getElementById("importCancel").onclick = hideSheet;
+  document.getElementById("importGo").onclick = function(){
+    hideSheet();
+    if (plain) writeImport(plain);
+    else writeImport(legacyToPlain(data));
+  };
+}
+
+function legacyToPlain(data){
+  var files = (data.files || []).map(function(f){
+    if (!f || !f.data) return null;
+    try {
+      var bin = atob(f.data);
+      var arr = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return { id: f.id, blob: new Blob([arr], { type: f.type || "" }) };
+    } catch(e){ return null; }
+  }).filter(Boolean);
+  return { notes: data.notes || [], spaces: data.spaces || [], files: files };
+}
+
+function writeImport(plain){
+  var run = Promise.all([dbClear(S_NOTES), dbClear(S_SPACES), dbClear(S_FILES)]);
+  run.then(function(){
+    var files = (plain.files || []).map(function(f){
+      if (!f || !f.blob) return Promise.resolve();
+      return putBlob({ id: f.id, blob: f.blob });
+    });
+    return Promise.all(files);
   }).then(function(){
-    notes = (data.notes || []).map(normNote);
-    spaces = (data.spaces || []).map(normSpace);
+    notes = (plain.notes || []).map(normNote);
+    spaces = (plain.spaces || []).map(normSpace);
     var known = {};
     spaces.forEach(function(sp){ known[sp.id] = sp; });
     spaces.forEach(function(sp){
@@ -1248,39 +1458,266 @@ function wire(){
   });
 }
 
-/* ---------------- boot ---------------- */
-function startApp(){
-  var load = useLS ? Promise.resolve(lsRead()) : Promise.all([dbAll(S_NOTES), dbAll(S_SPACES)]);
-  load.then(function(r){
-    if (useLS){ notes = r.notes || []; spaces = r.spaces || []; }
-    else { notes = r[0] || []; spaces = r[1] || []; }
-    notes = notes.map(normNote);
-    spaces = spaces.map(normSpace);
-    sortNotes();
+/* ---------------- lock screen ---------------- */
+var lockMode = "unlock";
+var unlockFails = 0;
+
+function hideLock(){ document.getElementById("lock").classList.remove("on"); }
+function pinError(msg){
+  var e = document.getElementById("pinErr");
+  e.textContent = msg || "";
+  var p1 = document.getElementById("pin1");
+  p1.classList.add("bad");
+  setTimeout(function(){ p1.classList.remove("bad"); }, 600);
+}
+function clearPinErr(){ document.getElementById("pinErr").textContent = ""; }
+
+function showLockScreen(mode){
+  lockMode = mode;
+  var lock = document.getElementById("lock");
+  lock.classList.add("on");
+  var t = document.getElementById("lockTitle");
+  var sub = document.getElementById("lockSub");
+  var warn = document.getElementById("setupWarn");
+  var p1 = document.getElementById("pin1");
+  var p2 = document.getElementById("pin2");
+  var go = document.getElementById("pinGo");
+  var hint = document.getElementById("pinHint");
+  if (mode === "setup"){
+    t.textContent = "Set a PIN";
+    sub.textContent = "Asterisk locks itself with a PIN, and everything you write is encrypted on this phone.";
+    warn.hidden = false;
+    p2.hidden = false;
+    p1.placeholder = "PIN";
+    go.textContent = "Set PIN";
+    hint.textContent = "Four digits or more. Anything you have already written is encrypted when you set it.";
+  } else {
+    t.textContent = "Asterisk";
+    sub.textContent = "Enter your PIN to open your notes.";
+    warn.hidden = true;
+    p2.hidden = true;
+    p1.placeholder = "PIN";
+    go.textContent = "Unlock";
+    hint.textContent = "Forgot the PIN? The notes cannot be recovered without it.";
+  }
+  p1.value = ""; p2.value = ""; clearPinErr();
+  setTimeout(function(){ try { p1.focus(); } catch(e){} }, 120);
+}
+
+function fatal(msg){
+  var lock = document.getElementById("lock");
+  lock.classList.add("on");
+  document.getElementById("lockTitle").textContent = "Asterisk";
+  document.getElementById("lockSub").textContent = msg;
+  document.getElementById("setupWarn").hidden = true;
+  document.getElementById("pin1").hidden = true;
+  document.getElementById("pin2").hidden = true;
+  document.getElementById("pinGo").hidden = true;
+  document.getElementById("pinHint").hidden = true;
+}
+
+function lockSubmit(){
+  if (lockMode === "setup") setupPin(); else unlockPin();
+}
+function setupPin(){
+  var p1 = document.getElementById("pin1"), p2 = document.getElementById("pin2");
+  var pin = p1.value.replace(/\D/g, ""), again = p2.value.replace(/\D/g, "");
+  if (pin.length < 4){ pinError("At least four digits"); return; }
+  if (pin !== again){ pinError("The two PINs do not match"); return; }
+  clearPinErr();
+  document.getElementById("pinGo").disabled = true;
+  document.getElementById("pinGo").textContent = "Encrypting\u2026";
+  var salt = b64(rnd(16));
+  deriveKEK(pin, salt, KDF_ITER).then(function(kek){
+    return newMaster().then(function(mk){
+      return wrapMaster(kek, mk).then(function(wrapped){
+        return seal(kek, te().encode("asterisk-ok")).then(function(verifier){
+          return { id: "config", v: 3, salt: salt, iterations: KDF_ITER,
+                   verifier: verifier, wrapped: wrapped, created: Date.now(), mk: mk };
+        });
+      });
+    });
+  }).then(function(cfg){
+    sessionKey = cfg.mk;
+    delete cfg.mk;
+    return writeMeta(cfg);
+  }).then(function(){
+    return migratePlaintext();
+  }).then(function(){
+    return loadAll();
+  }).then(function(){
+    document.getElementById("pinGo").disabled = false;
+    document.getElementById("pinGo").textContent = "Set PIN";
+    hideLock();
     render();
-    if (navigator.storage && navigator.storage.persist){ try { navigator.storage.persist(); } catch(e){} }
-  }).catch(function(){
-    useLS = true;
-    var o = lsRead();
-    notes = (o.notes || []).map(normNote); spaces = o.spaces || [];
-    sortNotes(); render();
+    note("Locked with your PIN \u00b7 export a backup");
+  }).catch(function(e){
+    document.getElementById("pinGo").disabled = false;
+    document.getElementById("pinGo").textContent = "Set PIN";
+    pinError("Could not set the PIN: " + (e && e.message ? e.message : "unknown error"));
   });
 }
+function unlockPin(){
+  var pin = document.getElementById("pin1").value.replace(/\D/g, "");
+  if (!pin){ pinError("Enter your PIN"); return; }
+  clearPinErr();
+  var go = document.getElementById("pinGo");
+  go.disabled = true;
+  go.textContent = "Opening\u2026";
+  deriveKEK(pin, meta.salt, meta.iterations).then(function(kek){
+    return unwrapMaster(kek, meta.wrapped);
+  }).then(function(mk){
+    sessionKey = mk;
+    unlockFails = 0;
+    return migratePlaintext().then(loadAll);
+  }).then(function(){
+    go.disabled = false;
+    go.textContent = "Unlock";
+    hideLock();
+    render();
+  }).catch(function(){
+    unlockFails++;
+    go.disabled = false;
+    go.textContent = "Unlock";
+    document.getElementById("pin1").value = "";
+    pinError(unlockFails > 2 ? "Wrong PIN \u00b7 " + unlockFails + " tries" : "Wrong PIN");
+    try { document.getElementById("pin1").focus(); } catch(e){}
+  });
+}
+
+function loadAll(){
+  var skipped = 0;
+  function readOne(rec){
+    if (!rec.ct) return Promise.resolve(rec);
+    return openJSON(sessionKey, rec).catch(function(){ skipped++; return null; });
+  }
+  return Promise.all([dbAll(S_NOTES), dbAll(S_SPACES)]).then(function(r){
+    return Promise.all([
+      Promise.all((r[0] || []).map(readOne)),
+      Promise.all((r[1] || []).map(readOne))
+    ]);
+  }).then(function(r){
+    notes = (r[0] || []).filter(Boolean).map(normNote);
+    spaces = (r[1] || []).filter(Boolean).map(normSpace);
+    sortNotes();
+    if (skipped) setTimeout(function(){ note(skipped + " record" + (skipped === 1 ? "" : "s") + " could not be opened"); }, 400);
+  });
+}
+
+/* anything written before the lock existed gets encrypted the first time a key is in hand */
+function migratePlaintext(){
+  if (!sessionKey) return Promise.resolve();
+  return Promise.all([dbAll(S_NOTES), dbAll(S_SPACES), dbAll(S_FILES)]).then(function(r){
+    var jobs = [];
+    (r[0] || []).forEach(function(rec){
+      if (!rec.ct) jobs.push(sealJSON(sessionKey, normNote(rec)).then(function(e){ e.id = rec.id; return dbPut(S_NOTES, e); }));
+    });
+    (r[1] || []).forEach(function(rec){
+      if (!rec.ct) jobs.push(sealJSON(sessionKey, normSpace(rec)).then(function(e){ e.id = rec.id; return dbPut(S_SPACES, e); }));
+    });
+    (r[2] || []).forEach(function(rec){
+      if (!rec.chunks && rec.blob) jobs.push(putBlob(rec));
+    });
+    return Promise.all(jobs);
+  });
+}
+
+function lockNow(){
+  flush();
+  stopMic();
+  clearUrls();
+  sessionKey = null;
+  notes = []; spaces = [];
+  state.current = null;
+  document.getElementById("editor").classList.remove("on");
+  document.getElementById("tabs").classList.remove("hide");
+  document.getElementById("app").style.visibility = "";
+  document.getElementById("list").innerHTML = "";
+  showLockScreen("unlock");
+}
+
+function changePinFlow(){
+  showSheet('<div class="sheettitle">Change PIN</div>' +
+    '<div style="padding:4px 20px 12px;display:flex;flex-direction:column;gap:10px">' +
+      '<input class="pin" id="cpOld" type="password" inputmode="numeric" placeholder="Current PIN" maxlength="12">' +
+      '<input class="pin" id="cpNew" type="password" inputmode="numeric" placeholder="New PIN" maxlength="12">' +
+      '<input class="pin" id="cpNew2" type="password" inputmode="numeric" placeholder="New PIN again" maxlength="12">' +
+    '</div>' +
+    '<div class="pinerr" id="cpErr"></div>' +
+    '<button class="sheetrow" id="cpGo"><span>Change PIN</span></button>' +
+    '<button class="sheetrow" id="cpCancel"><span style="color:#8A8A8A">Cancel</span></button>');
+  document.getElementById("cpCancel").onclick = hideSheet;
+  document.getElementById("cpGo").onclick = function(){
+    var oldPin = document.getElementById("cpOld").value.replace(/\D/g, "");
+    var n1 = document.getElementById("cpNew").value.replace(/\D/g, "");
+    var n2 = document.getElementById("cpNew2").value.replace(/\D/g, "");
+    var err = document.getElementById("cpErr");
+    if (n1.length < 4){ err.textContent = "At least four digits"; return; }
+    if (n1 !== n2){ err.textContent = "The two new PINs do not match"; return; }
+    err.textContent = "";
+    var btn = document.getElementById("cpGo");
+    btn.textContent = "Working\u2026";
+    deriveKEK(oldPin, meta.salt, meta.iterations).then(function(oldKek){
+      return unwrapMaster(oldKek, meta.wrapped);
+    }).then(function(mk){
+      if (n1 === oldPin){ throw new Error("same"); }
+      var salt = b64(rnd(16));
+      return deriveKEK(n1, salt, KDF_ITER).then(function(newKek){
+        return wrapMaster(newKek, mk).then(function(wrapped){
+          return seal(newKek, te().encode("asterisk-ok")).then(function(verifier){
+            return writeMeta({ id: "config", v: 3, salt: salt, iterations: KDF_ITER,
+                               verifier: verifier, wrapped: wrapped, created: meta.created });
+          });
+        });
+      });
+    }).then(function(){
+      sessionKey = sessionKey;
+      hideSheet();
+      note("PIN changed");
+    }).catch(function(e){
+      btn.textContent = "Change PIN";
+      err.textContent = (e && e.message === "same") ? "That is the PIN you already have"
+        : (e && e.name === "OperationError" ? "That is not the current PIN" : "Could not change the PIN");
+    });
+  };
+}
+
+/* ---------------- boot ---------------- */
 function boot(){
   wire();
-  openDB().then(function(d){ db = d; startApp(); })
-  .catch(function(){
-    useLS = true;
-    if (!window.indexedDB) note("This browser can't store notes. Open the app in Chrome.");
-    startApp();
+  wireLock();
+  if (!window.crypto || !crypto.subtle){ fatal("This browser cannot encrypt, so the app will not open. Use Chrome."); return; }
+  if (!window.indexedDB){ fatal("This browser cannot store notes. Open the app in Chrome."); return; }
+  openDB().then(function(d){
+    db = d;
+    return readMeta();
+  }).then(function(cfg){
+    meta = cfg;
+    if (!cfg) showLockScreen("setup");
+    else showLockScreen("unlock");
+  }).catch(function(){
+    fatal("This browser cannot store notes. Open the app in Chrome.");
   });
   if (!micSupported()){
     document.getElementById("btnMic").disabled = true;
     document.getElementById("btnMic").setAttribute("title", "No speech recognition in this browser");
   }
-  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")){
+  if (!NATIVE && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")){
     navigator.serviceWorker.register("sw.js").catch(function(){});
   }
+}
+function wireLock(){
+  var go = document.getElementById("pinGo");
+  go.onclick = lockSubmit;
+  ["pin1", "pin2"].forEach(function(id){
+    var el = document.getElementById(id);
+    el.oninput = function(){
+      this.value = this.value.replace(/\D/g, "");
+      clearPinErr();
+      if (lockMode === "unlock" && this.value.length >= 4) { /* let them press or hit enter */ }
+    };
+    el.onkeydown = function(e){ if (e.key === "Enter"){ e.preventDefault(); lockSubmit(); } };
+  });
 }
 boot();
 </script>
