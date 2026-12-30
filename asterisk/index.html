@@ -102,6 +102,17 @@
     border:1px solid var(--line-2);border-radius:5px;padding:3px 7px;white-space:nowrap;
     max-width:96px;overflow:hidden;text-overflow:ellipsis;
   }
+  .row.child{padding-left:46px;position:relative}
+  .row.child::before{content:"";position:absolute;left:25px;top:0;bottom:0;width:1px;background:rgba(255,255,255,.09)}
+  .row.child h3{color:#DADADA}
+  .sheetrow.child{padding-left:38px}
+  .chiprow{display:flex;flex-wrap:wrap;gap:6px;padding:2px 20px 16px}
+  .chiprow button{
+    font-size:11px;letter-spacing:.06em;color:var(--muted);
+    border:1px solid var(--line-2);border-radius:6px;padding:7px 11px;max-width:100%;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .chiprow button.on{color:#fff;border-color:#fff}
   .empty{
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     gap:14px;padding:72px var(--pad);text-align:center;color:var(--faint);
@@ -487,6 +498,34 @@ function spaceOf(n){
   return null;
 }
 function spaceName(n){ var s = spaceOf(n); return s ? s.name : ""; }
+function normSpace(s){
+  s.name = s.name || "Space";
+  s.created = s.created || Date.now();
+  s.parentId = s.parentId || null;
+  return s;
+}
+function childrenOf(id){
+  return spaces.filter(function(s){ return s.parentId === id; });
+}
+function topSpaces(){
+  return spaces.filter(function(s){
+    if (!s.parentId) return true;
+    return !spaces.some(function(p){ return p.id === s.parentId; });
+  });
+}
+function spaceFilterIds(){
+  if (!state.spaceId) return null;
+  var ids = [state.spaceId];
+  childrenOf(state.spaceId).forEach(function(c){ ids.push(c.id); });
+  return ids;
+}
+function spaceTotal(id){
+  var n = notes.filter(function(x){ return x.spaceId === id; }).length;
+  childrenOf(id).forEach(function(c){
+    n += notes.filter(function(x){ return x.spaceId === c.id; }).length;
+  });
+  return n;
+}
 function attsOf(n){ return n.attachments || []; }
 function tagsOf(n){ return n.tags || []; }
 function sortNotes(){
@@ -505,7 +544,8 @@ function normNote(n){
 function visible(){
   var q = state.q.trim().toLowerCase();
   return notes.filter(function(n){
-    if (state.spaceId && n.spaceId !== state.spaceId) return false;
+    var ids = spaceFilterIds();
+    if (ids && ids.indexOf(n.spaceId) < 0) return false;
     if (state.tab === "pinned" && !n.pinned) return false;
     if (!q) return true;
     var hay = [n.title, n.body, spaceName(n)].concat(tagsOf(n), attsOf(n).map(function(a){ return a.name; })).join(" ").toLowerCase();
@@ -586,15 +626,19 @@ function renderList(){
 }
 function renderSpaces(){
   var el = document.getElementById("list");
-  var counts = {};
-  notes.forEach(function(n){ if (n.spaceId) counts[n.spaceId] = (counts[n.spaceId] || 0) + 1; });
-  var orphan = notes.filter(function(n){ return n.spaceId && !spaceOf(n); }).length;
   var html = '<div class="sect">Spaces</div><div class="rows">';
-  spaces.forEach(function(s){
-    html += '<button class="row" data-space="' + s.id + '">' +
-      '<div class="txt"><h3>' + esc(s.name) + '</h3><p>' + (counts[s.id] || 0) + (counts[s.id] === 1 ? " note" : " notes") + '</p></div>' +
+  function spaceRow(s, isChild){
+    var n = isChild ? notes.filter(function(x){ return x.spaceId === s.id; }).length : spaceTotal(s.id);
+    var kids = childrenOf(s.id).length;
+    var sub = n + (n === 1 ? " note" : " notes") + (kids && !isChild ? " \u00b7 " + kids + (kids === 1 ? " space" : " spaces") : "");
+    return '<button class="row' + (isChild ? " child" : "") + '" data-space="' + s.id + '">' +
+      '<div class="txt"><h3>' + esc(s.name) + '</h3><p>' + sub + '</p></div>' +
       '<div class="right"><span class="meta">' + whenOf(s.created || Date.now()) + '</span></div>' +
     '</button>';
+  }
+  topSpaces().forEach(function(s){
+    html += spaceRow(s, false);
+    childrenOf(s.id).forEach(function(c){ html += spaceRow(c, true); });
   });
   html += '<button class="row" id="newSpace"><div class="txt"><h3 style="color:#8A8A8A">New space</h3></div>' +
           '<div class="right"><span class="meta">+</span></div></button>';
@@ -611,7 +655,7 @@ function renderSpaces(){
   Array.prototype.forEach.call(el.querySelectorAll("[data-space]"), function(r){
     r.onclick = function(){ state.spaceId = r.getAttribute("data-space"); state.tab = "all"; render(); };
   });
-  document.getElementById("newSpace").onclick = newSpaceFlow;
+  document.getElementById("newSpace").onclick = function(){ newSpaceFlow(); };
   document.getElementById("doExport").onclick = exportBackup;
   document.getElementById("doImport").onclick = function(){ document.getElementById("backupIn").click(); };
   updateUsage();
@@ -733,9 +777,13 @@ function openSpaceSheet(){
   if (!n) return;
   var html = '<div class="sheettitle">Space</div>';
   html += '<button class="sheetrow' + (!n.spaceId ? " sel" : "") + '" data-sp=""><span>No space</span>' + (!n.spaceId ? '<span class="c">\u2713</span>' : '') + '</button>';
-  spaces.forEach(function(s){
-    html += '<button class="sheetrow' + (n.spaceId === s.id ? " sel" : "") + '" data-sp="' + s.id + '"><span>' + esc(s.name) + '</span>' +
-            (n.spaceId === s.id ? '<span class="c">\u2713</span>' : '') + '</button>';
+  function sheetSpace(s, isChild){
+    return '<button class="sheetrow' + (isChild ? " child" : "") + (n.spaceId === s.id ? " sel" : "") + '" data-sp="' + s.id + '"><span>' + esc(s.name) + '</span>' +
+           (n.spaceId === s.id ? '<span class="c">\u2713</span>' : '') + '</button>';
+  }
+  topSpaces().forEach(function(s){
+    html += sheetSpace(s, false);
+    childrenOf(s.id).forEach(function(c){ html += sheetSpace(c, true); });
   });
   html += '<button class="sheetrow" id="sheetNewSpace"><span style="color:#8A8A8A">New space</span><span class="c">+</span></button>';
   showSheet(html);
@@ -750,29 +798,47 @@ function openSpaceSheet(){
   });
   document.getElementById("sheetNewSpace").onclick = function(){ hideSheet(); newSpaceFlow(function(s){ n.spaceId = s.id; n.updated = Date.now(); saveNote(n); renderMeta(); }); };
 }
-function newSpaceFlow(then){
+function newSpaceFlow(then, presetParent){
+  var parents = topSpaces();
+  var parentId = presetParent || null;
   var html = '<div class="sheettitle">New space</div>' +
-    '<div style="padding:6px 20px 16px"><input id="spaceName" placeholder="Name" autocomplete="off" ' +
-    'style="font-size:16px;border:1px solid var(--line-2);border-radius:8px;padding:12px 14px"></div>' +
-    '<button class="sheetrow" id="spaceCreate"><span>Create</span></button>' +
+    '<div style="padding:6px 20px 14px"><input id="spaceName" placeholder="Name" autocomplete="off" ' +
+    'style="font-size:16px;border:1px solid var(--line-2);border-radius:8px;padding:12px 14px"></div>';
+  if (parents.length){
+    html += '<div class="sheettitle" style="padding-top:0">Inside</div><div class="chiprow" id="parentRow">' +
+      '<button data-parent=""' + (!parentId ? ' class="on"' : '') + '>Nothing</button>' +
+      parents.map(function(p){
+        return '<button data-parent="' + p.id + '"' + (parentId === p.id ? ' class="on"' : '') + '>' + esc(p.name) + '</button>';
+      }).join("") + '</div>';
+  }
+  html += '<button class="sheetrow" id="spaceCreate"><span>Create</span></button>' +
     '<button class="sheetrow" id="spaceCancel"><span style="color:#8A8A8A">Cancel</span></button>';
   showSheet(html);
   var inp = document.getElementById("spaceName");
   inp.focus();
+  if (parents.length){
+    Array.prototype.forEach.call(document.querySelectorAll("#parentRow button"), function(b){
+      b.onclick = function(){
+        parentId = b.getAttribute("data-parent") || null;
+        Array.prototype.forEach.call(document.querySelectorAll("#parentRow button"), function(x){ x.classList.remove("on"); });
+        b.classList.add("on");
+      };
+    });
+  }
   function create(){
     var name = inp.value.trim().slice(0, 40);
     if (!name){ inp.focus(); return; }
-    var s = { id: uid(), name: name, created: Date.now() };
+    var s = { id: uid(), name: name, created: Date.now(), parentId: parentId };
     spaces.push(s);
     saveSpace(s);
     hideSheet();
     render();
-    if (then) then(s);
+    if (typeof then === "function") then(s);
     else note("Space created");
   }
   document.getElementById("spaceCreate").onclick = create;
   inp.onkeydown = function(e){ if (e.key === "Enter"){ e.preventDefault(); create(); } };
-  document.getElementById("spaceCancel").onclick = function(){ hideSheet(); if (!then) render(); };
+  document.getElementById("spaceCancel").onclick = function(){ hideSheet(); if (typeof then !== "function") render(); };
 }
 function showSheet(html){
   document.getElementById("sheetPanel").innerHTML = html;
@@ -913,7 +979,7 @@ function flush(){
   if (!n) return;
   saveNote(n).then(function(){
     var s = document.getElementById("state");
-    if (s) s.textContent = "Saved";
+    if (s && !listening) s.textContent = "Saved";
   });
 }
 
@@ -1023,7 +1089,7 @@ function exportBackup(){
   var total = 0;
   notes.forEach(function(n){ attsOf(n).forEach(function(a){ total += a.size || 0; }); });
   var withFiles = total <= BLOB_CAP && !useLS;
-  var payload = { app: "asterisk", version: 2, exportedAt: new Date().toISOString(),
+  var payload = { app: "asterisk", version: 3, exportedAt: new Date().toISOString(),
                   spaces: spaces, notes: notes, files: [], filesIncluded: withFiles };
   note(withFiles ? "Preparing backup\u2026" : "Preparing backup (text only)\u2026");
   var jobs = [];
@@ -1093,7 +1159,14 @@ function doImport(data){
     return Promise.all(fileWrites);
   }).then(function(){
     notes = (data.notes || []).map(normNote);
-    spaces = data.spaces || [];
+    spaces = (data.spaces || []).map(normSpace);
+    var known = {};
+    spaces.forEach(function(sp){ known[sp.id] = sp; });
+    spaces.forEach(function(sp){
+      if (!sp.parentId) return;
+      var parent = known[sp.parentId];
+      if (!parent || parent.parentId) sp.parentId = null;
+    });
     var writes = notes.map(saveNote).concat(spaces.map(saveSpace));
     return Promise.all(writes);
   }).then(function(){
@@ -1182,6 +1255,7 @@ function startApp(){
     if (useLS){ notes = r.notes || []; spaces = r.spaces || []; }
     else { notes = r[0] || []; spaces = r[1] || []; }
     notes = notes.map(normNote);
+    spaces = spaces.map(normSpace);
     sortNotes();
     render();
     if (navigator.storage && navigator.storage.persist){ try { navigator.storage.persist(); } catch(e){} }
