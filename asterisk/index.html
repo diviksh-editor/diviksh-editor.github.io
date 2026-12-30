@@ -173,6 +173,19 @@
     overflow:hidden;display:block;
   }
   #body::placeholder{color:#3C3C3C}
+  .bodyview{
+    font-size:15px;line-height:1.65;color:#DADADA;
+    padding:4px var(--pad) 40px;white-space:pre-wrap;word-break:break-word;
+    min-height:110px;
+  }
+  .bodyview .lnk{
+    color:#F2F2F2;text-decoration:underline;text-underline-offset:2px;
+    text-decoration-thickness:1px;text-decoration-color:rgba(255,255,255,.45);
+  }
+  .bodyview .lnk:active{background:rgba(255,255,255,.09);border-radius:3px}
+  .bodyview .lnk.ph{text-decoration-color:rgba(255,255,255,.3)}
+  #body{display:none}
+  #body.editing{display:block}
   .atts{padding:6px var(--pad) 40px;display:flex;flex-direction:column;gap:8px}
   .attgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
   .thumb{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#121212}
@@ -356,6 +369,7 @@
     <div class="meta" id="meta"></div>
     <div class="interim" id="interim"></div>
     <textarea id="body" placeholder="Start writing…" spellcheck="true"></textarea>
+    <div class="bodyview" id="bodyview"></div>
     <div class="atts" id="atts"></div>
   </div>
   <div class="edfoot">
@@ -850,9 +864,12 @@ function openNote(id, fresh){
   document.getElementById("editor").classList.add("on");
   document.getElementById("tabs").classList.add("hide");
   document.getElementById("app").style.visibility = "hidden";
+  editing = !!fresh;
+  document.getElementById("body").classList.toggle("editing", !!fresh);
+  document.getElementById("bodyview").style.display = fresh ? "none" : "";
   renderMeta();
   renderAtts();
-  autosize();
+  renderBody();
   countWords();
   if (fresh) setTimeout(function(){ document.getElementById("title").focus(); }, 90);
 }
@@ -860,6 +877,7 @@ function closeEditor(){
   flush();
   stopMic();
   clearUrls();
+  editing = false;
   document.getElementById("editor").classList.remove("on");
   document.getElementById("tabs").classList.remove("hide");
   document.getElementById("app").style.visibility = "";
@@ -886,6 +904,7 @@ function renderMeta(){
   });
 }
 function startTagInput(){
+  stopEditing();
   var n = currentNote();
   if (!n) return;
   var el = document.getElementById("meta");
@@ -916,6 +935,7 @@ function removeTag(t){
   renderMeta();
 }
 function openSpaceSheet(){
+  stopEditing();
   var n = currentNote();
   if (!n) return;
   var html = '<div class="sheettitle">Space</div>';
@@ -988,6 +1008,140 @@ function showSheet(html){
   document.getElementById("sheet").classList.add("on");
 }
 function hideSheet(){ document.getElementById("sheet").classList.remove("on"); }
+
+/* ---------------- the body: links, numbers, editing ---------------- */
+var editing = false;
+var LINK_RE = /(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|(?:[a-z0-9][a-z0-9-]*\.)+[a-z]{2,24}(?:\/[^\s<>"']*)?|\+?[0-9][0-9\s\-().]{6,}[0-9])/gi;
+
+function digitsOf(s){ return s.replace(/[^0-9+]/g, "").replace(/(?!^)\+/g, ""); }
+function phoneOk(s){
+  var d = digitsOf(s).replace(/\D/g, "");
+  return d.length >= 7 && d.length <= 15;
+}
+function linkKind(tok){
+  if (/^https?:\/\//i.test(tok)) return "url";
+  if (/^www\./i.test(tok)) return "url";
+  if (tok.indexOf("@") > 0) return "mail";
+  if (/^(?:[a-z0-9][a-z0-9-]*\.)+[a-z]{2,24}(?:\/|$)/i.test(tok)) return "url";
+  if (phoneOk(tok)) return "phone";
+  return "";
+}
+function linkify(text){
+  var out = "", last = 0, m;
+  LINK_RE.lastIndex = 0;
+  while ((m = LINK_RE.exec(text)) !== null){
+    var tok = m[0], kind = linkKind(tok);
+    if (!kind) continue;
+    out += esc(text.slice(last, m.index));
+    var href = tok;
+    if (kind === "url" && !/^https?:/i.test(tok)) href = "https://" + tok;
+    if (kind === "mail") href = "mailto:" + tok;
+    if (kind === "phone") href = "tel:" + digitsOf(tok).replace(/\D/g, "");
+    out += '<span class="lnk' + (kind === "phone" ? " ph" : "") + '" data-k="' + kind + '" data-v="' + esc(href) + '">' + esc(tok) + '</span>';
+    last = m.index + tok.length;
+  }
+  out += esc(text.slice(last));
+  return out;
+}
+function renderBody(){
+  var n = currentNote();
+  var v = document.getElementById("bodyview");
+  if (!n || !v) return;
+  var txt = n.body || "";
+  v.innerHTML = txt.trim() ? linkify(txt) : '<span style="color:#3C3C3C">Start writing\u2026</span>';
+}
+function startEditing(offset){
+  var n = currentNote();
+  if (!n) return;
+  var b = document.getElementById("body");
+  b.value = n.body || "";
+  b.classList.add("editing");
+  document.getElementById("bodyview").style.display = "none";
+  editing = true;
+  autosize();
+  try { b.focus(); } catch(e){}
+  var pos = (typeof offset === "number" && offset >= 0) ? Math.min(offset, b.value.length) : b.value.length;
+  try { b.selectionStart = b.selectionEnd = pos; } catch(e){}
+  countWords();
+}
+function stopEditing(){
+  if (!editing) return;
+  editing = false;
+  flush();
+  var b = document.getElementById("body");
+  b.classList.remove("editing");
+  var v = document.getElementById("bodyview");
+  v.style.display = "";
+  renderBody();
+}
+function offsetFromPoint(node, offset){
+  var v = document.getElementById("bodyview");
+  var total = 0, done = false;
+  function walk(el){
+    for (var i = 0; i < el.childNodes.length; i++){
+      var c = el.childNodes[i];
+      if (done) return;
+      if (c === node){ total += offset; done = true; return; }
+      if (c.nodeType === 3) total += c.nodeValue.length;
+      else if (c.nodeType === 1){ if (c === node){ total += offset; done = true; return; } walk(c); }
+    }
+  }
+  walk(v);
+  return done ? total : -1;
+}
+function openUrl(href){
+  if (NATIVE){
+    try { location.href = href; return; } catch(e){}
+  }
+  try { window.open(href, "_blank"); } catch(e){ try { location.href = href; } catch(e2){} }
+}
+function copyText(t){
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(function(){ note("Copied"); }).catch(function(){ legacyCopy(t); });
+  } else legacyCopy(t);
+}
+function legacyCopy(t){
+  var ta = document.createElement("textarea");
+  ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); note("Copied"); } catch(e){ note("Could not copy"); }
+  ta.remove();
+}
+function phoneSheet(num, digits){
+  var d = digits || digitsOf(num).replace(/\D/g, "");
+  var hasContact = NATIVE && window.AsteriskNative && typeof window.AsteriskNative.addContact === "function";
+  showSheet('<div class="sheettitle">' + esc(num) + '</div>' +
+    '<button class="sheetrow" id="phCall"><span>Call</span></button>' +
+    '<button class="sheetrow" id="phWa"><span>WhatsApp</span></button>' +
+    (hasContact ? '<button class="sheetrow" id="phContact"><span>Add to contacts</span></button>' : '') +
+    '<button class="sheetrow" id="phCopy"><span>Copy number</span></button>' +
+    '<button class="sheetrow" id="phCancel"><span style="color:#8A8A8A">Cancel</span></button>');
+  document.getElementById("phCall").onclick = function(){ hideSheet(); openUrl("tel:" + d); };
+  document.getElementById("phWa").onclick = function(){ hideSheet(); openUrl("https://wa.me/" + d); };
+  document.getElementById("phCopy").onclick = function(){ hideSheet(); copyText(num); };
+  document.getElementById("phCancel").onclick = hideSheet;
+  if (hasContact){
+    document.getElementById("phContact").onclick = function(){
+      hideSheet();
+      try { window.AsteriskNative.addContact(d); } catch(e){ note("Could not open contacts"); }
+    };
+  }
+}
+function bodyTap(e){
+  var t = e.target;
+  var lnk = null;
+  while (t && t !== this){ if (t.className && String(t.className).indexOf("lnk") >= 0){ lnk = t; break; } t = t.parentNode; }
+  if (lnk){
+    var k = lnk.getAttribute("data-k"), v = lnk.getAttribute("data-v");
+    if (k === "phone") phoneSheet(lnk.textContent, v.replace(/^tel:/, ""));
+    else openUrl(v);
+    return;
+  }
+  var r = null, off = -1;
+  if (document.caretRangeFromPoint){ r = document.caretRangeFromPoint(e.clientX, e.clientY); }
+  if (r) off = offsetFromPoint(r.startContainer, r.startOffset);
+  startEditing(off);
+}
 
 /* ---------------- attachments ---------------- */
 function addFiles(files){
@@ -1095,7 +1249,7 @@ function removeAtt(id){
 /* ---------------- save ---------------- */
 function autosize(){
   var b = document.getElementById("body");
-  if (!b) return;
+  if (!b || !editing) return;
   b.style.height = "auto";
   b.style.height = Math.max(110, b.scrollHeight) + "px";
 }
@@ -1402,11 +1556,19 @@ function wire(){
 
   document.getElementById("btnBack").onclick = closeEditor;
   document.getElementById("title").oninput = touch;
+  document.getElementById("body").onblur = function(){
+    setTimeout(function(){
+      var a = document.activeElement;
+      if (a && (a.id === "body" || a.id === "btnMic" || a.id === "tagIn" || a.id === "fileIn")) return;
+      stopEditing();
+    }, 60);
+  };
+  document.getElementById("bodyview").onclick = bodyTap;
   document.getElementById("body").oninput = touch;
   document.getElementById("body").onclick = function(){ if (listening) insertAt = this.selectionStart; };
   document.getElementById("body").onkeyup = function(){ if (listening) insertAt = this.selectionStart; };
 
-  document.getElementById("btnAtt").onclick = function(){ document.getElementById("fileIn").click(); };
+  document.getElementById("btnAtt").onclick = function(){ stopEditing(); document.getElementById("fileIn").click(); };
   document.getElementById("fileIn").onchange = function(e){
     addFiles(e.target.files);
     e.target.value = "";
@@ -1417,6 +1579,7 @@ function wire(){
   };
 
   document.getElementById("btnPin").onclick = function(){
+    stopEditing();
     var n = currentNote(); if (!n) return;
     n.pinned = !n.pinned;
     this.style.color = n.pinned ? "#fff" : "";
@@ -1425,6 +1588,7 @@ function wire(){
     note(n.pinned ? "Pinned" : "Unpinned");
   };
   document.getElementById("btnDel").onclick = function(){
+    stopEditing();
     var n = currentNote(); if (!n) return;
     var atts = attsOf(n).slice();
     lastDeleted = { note: n, index: notes.indexOf(n) };
@@ -1440,7 +1604,10 @@ function wire(){
       sortNotes(); render();
     });
   };
-  document.getElementById("btnMic").onclick = startMic;
+  document.getElementById("btnMic").onclick = function(){
+    if (!listening && !editing) startEditing();
+    startMic();
+  };
 
   document.getElementById("sheet").onclick = function(e){ if (e.target.id === "sheet") hideSheet(); };
 

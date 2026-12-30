@@ -1,5 +1,5 @@
 /* Asterisk service worker: keeps the app openable offline. */
-var CACHE = "asterisk-v3-1";
+var CACHE = "asterisk-v3-2";
 var ASSETS = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", function(e){
